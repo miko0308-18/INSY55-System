@@ -1,24 +1,30 @@
 # Folder Structure
 
-This document outlines the folder and file structure of the `INSY55 project system` project.
-The `metis-dashboard` folder outside this project is excluded.
+This document outlines the current folder and file structure of the `INSY55 project system` application. The sibling `metis-dashboard` folder is not included.
 
 ```text
 INSY55 project system/
-├── api/                         # API endpoints (currently empty)
-│   └── .gitkeep
+├── api/                         # Same-origin JSON API
+│   ├── auth/
+│   │   ├── _bootstrap.php       # API response, request, and CSRF helpers
+│   │   ├── csrf.php             # Issue a session CSRF token
+│   │   ├── login.php            # Create the existing PHP user session
+│   │   ├── logout.php           # End the existing PHP user session
+│   │   └── session.php          # Check and refresh the current session
+│   ├── .gitkeep
+│   └── README.md
 ├── assets/                      # Static assets
 │   ├── css/
 │   │   ├── app.css              # Main application stylesheet
 │   │   └── login.css            # Custom login form stylesheet
 │   ├── images/
-│   │   ├── icons/               # Icon assets
+│   │   ├── icons/
 │   │   │   └── .gitkeep
 │   │   ├── login/
-│   │   │   ├── comenmeatslogo.png # Official Come N' Meatshop logo
-│   │   │   ├── eye-close.png    # Password visibility: hidden
-│   │   │   └── eye-open.png     # Password visibility: shown
-│   │   └── placeholders/        # Placeholder images
+│   │   │   ├── comenmeatslogo.png # Come N' Meatshop logo
+│   │   │   ├── eye-close.svg     # Password hidden icon
+│   │   │   └── eye-open.svg      # Password visible icon
+│   │   └── placeholders/
 │   │       ├── avatar-placeholder.svg
 │   │       ├── logo-placeholder.svg
 │   │       ├── logo_pic.png
@@ -31,7 +37,7 @@ INSY55 project system/
 │       ├── en.php               # English language strings
 │       └── fil.php              # Filipino language strings
 ├── config/                      # Application configuration
-│   ├── app.php                  # App settings and official logo path
+│   ├── app.php
 │   ├── constants.php
 │   ├── database.php
 │   └── session.php
@@ -41,23 +47,26 @@ INSY55 project system/
 ├── docs/                        # Project documentation
 │   ├── MANUAL_TEST_CASES.md
 │   └── PROJECT_DOCUMENTATION.md
-├── includes/                    # Shared PHP includes/helpers
+├── includes/                    # Shared PHP includes and helpers
 │   ├── auth_check.php           # Authentication guard
 │   ├── bootstrap.php            # Application bootstrap
 │   ├── csrf.php                 # CSRF protection helpers
-│   ├── db.php                   # Database connection/helpers
+│   ├── db.php                   # Database connection and helpers
 │   ├── flash.php                # Flash message helpers
 │   ├── footer.php               # Common footer template
 │   ├── functions.php            # General helper functions
-│   ├── header.php               # Shared header with official brand logo
+│   ├── header.php               # Shared header
 │   ├── lang.php                 # Localization helpers
 │   ├── notifications_helper.php # Notification helpers
-│   └── sidebar.php              # Sidebar layout/template
+│   └── sidebar.php              # Sidebar layout and template
 ├── modules/                     # Feature modules
 │   ├── analytics/
 │   │   └── index.php
-│   ├── auth/                    # Authentication module (currently empty)
-│   │   └── .gitkeep
+│   ├── auth/                    # Web authentication and session service
+│   │   ├── .gitkeep
+│   │   ├── auth_service.php
+│   │   ├── login.php
+│   │   └── logout.php
 │   ├── backup_restore/
 │   │   ├── actions.php
 │   │   ├── backup_helper.php
@@ -94,19 +103,23 @@ INSY55 project system/
 │       └── index.php
 ├── python/                      # Python utility scripts
 │   ├── __pycache__/             # Generated Python bytecode cache
-│   │   └── generate_inventory_report.cpython-315.pyc
+│   │   ├── backup_validator.cpython-315.pyc
+│   │   ├── generate_inventory_report.cpython-315.pyc
+│   │   ├── generate_sample_data.cpython-315.pyc
+│   │   └── generate_sales_report.cpython-315.pyc
 │   ├── backup_validator.py
 │   ├── generate_inventory_report.py
-│   ├── generate_sales_report.py
 │   ├── generate_sample_data.py
+│   ├── generate_sales_report.py
 │   └── requirements.txt
-├── uploads/                     # User/system uploaded files
-│   ├── backups/                 # Backup files
-│   ├── products/                # Product-related uploads
-│   └── receipts/                # Receipt files/uploads
+├── uploads/                     # User and system uploaded files
+│   ├── backups/
+│   ├── products/
+│   └── receipts/
+├── FOLDER_STRUCTURE.md          # This folder structure reference
 ├── index.php                    # Entry point; redirects based on login state
-├── login.php                    # Branded login form and authentication handler
-├── logout.php                   # Logout handler
-├── README.md                    # Project overview/readme
+├── login.php                    # Backward-compatible login entry point
+├── logout.php                   # Backward-compatible logout entry point
+├── README.md                    # Project overview
 └── SETUP_INSTRUCTIONS.md        # Setup instructions
 ```

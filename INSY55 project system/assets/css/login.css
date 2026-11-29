@@ -161,8 +161,9 @@ body.login-page {
 
 .eye-icon img {
   display: block;
-  width: 24px;
-  height: 24px;
+  width: 7px;
+  height: 7px;
+  object-fit: contain;
 }
 
 .btn-login {

@@ -13,15 +13,16 @@ The system provides inventory management, sales recording with stock control, da
 | **Admin / Owner** | Shop owner/administrator | Dashboard, Analytics, Inventory, Sales (including void/delete), Notifications, Reports, Users (Staff account management), Backup & Restore, Settings/Profile |
 | **Staff** | Store staff/cashier | Dashboard, Inventory (search/view/add stock), Sales (record, view history, edit own sales corrections), Notifications, Settings/Profile |
 
-- Authentication is session-based (`login.php`, `logout.php`, `includes/auth_check.php`).
+- Authentication is session-based (`modules/auth/`, with the root `login.php` and `logout.php` paths retained as entry points). The same-origin JSON endpoints are documented in `api/README.md`.
 - Role checks prevent Staff from accessing Admin-only pages/actions via direct URL.
 - Passwords are hashed with `password_hash()` and verified with `password_verify()`.
 
 ## 3. Modules and workflows
 
 ### 3.1 Authentication
-- **Login:** `login.php` validates credentials, checks active status, loads role, stores user session.
-- **Logout:** `logout.php` clears session.
+- **Login:** `modules/auth/login.php` validates credentials, checks active status, loads role, regenerates the session ID, and stores the user session.
+- **Logout:** `modules/auth/logout.php` logs out and clears the session.
+- **API auth:** `api/auth/` provides CSRF token, login, logout, and session-check endpoints using the same PHP session. Session checks reload account status and role from MySQL.
 - **Role identification:** Admin vs Staff determined from `roles`/user role.
 
 ### 3.2 Dashboard (`modules/dashboard/`)
