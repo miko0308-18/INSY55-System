@@ -298,7 +298,7 @@ INSERT INTO `settings` (`id`, `setting_group`, `setting_key`, `setting_value`, `
 (2, 'business', 'business_address', '[Business Address Placeholder]', 'string', 'Business address placeholder', 1, 1, '2026-01-05 08:10:00', '2026-01-05 08:10:00'),
 (3, 'business', 'business_contact', '[Contact Number Placeholder]', 'string', 'Business contact number placeholder', 1, 1, '2026-01-05 08:10:00', '2026-01-05 08:10:00'),
 (4, 'business', 'business_email', '[Business Email Placeholder]', 'string', 'Business email placeholder', 1, 1, '2026-01-05 08:10:00', '2026-01-05 08:10:00'),
-(5, 'business', 'business_logo', '[Logo Placeholder]', 'string', 'Logo path/text placeholder', 1, 1, '2026-01-05 08:10:00', '2026-01-05 08:10:00'),
+(5, 'business', 'business_logo', 'assets/images/login/comenmeatslogo.png', 'string', 'Official Come N’ Meatshop logo asset path', 1, 1, '2026-01-05 08:10:00', '2026-01-05 08:10:00'),
 (6, 'receipt', 'receipt_footer', 'Thank you for shopping at Come N’ Meatshop!', 'string', 'Receipt footer text', 1, 1, '2026-01-05 08:10:00', '2026-01-05 08:10:00'),
 (7, 'localization', 'currency_code', 'PHP', 'string', 'Currency code', 1, 1, '2026-01-05 08:10:00', '2026-01-05 08:10:00'),
 (8, 'localization', 'currency_symbol', '₱', 'string', 'Currency symbol (Philippine Peso)', 1, 1, '2026-01-05 08:10:00', '2026-01-05 08:10:00'),
