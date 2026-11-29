@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import os
 from datetime import date
 from pathlib import Path
@@ -112,9 +113,14 @@ def write_excel(path, products, movements, low, out):
 
 def write_html(path, products, movements, low, out):
     def rows(items, cols):
-        return "".join("<tr>" + "".join(f"<td>{i.get(c,'')}</td>" for c in cols) + "</tr>" for i in items)
+        return "".join(
+            "<tr>"
+            + "".join(f"<td>{html.escape(str(i.get(c, '')))}</td>" for c in cols)
+            + "</tr>"
+            for i in items
+        )
     cols_p = ["name","category_name","meat_type","price","unit","stock_quantity","min_stock_level","status"]
-    html = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Inventory Report</title>
+    report_html = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Inventory Report</title>
 <style>body{{font-family:Arial,sans-serif;margin:24px}} table{{border-collapse:collapse;width:100%;margin-bottom:16px}} th,td{{border:1px solid #ccc;padding:6px}}</style>
 </head><body>
 <h1>Inventory Report</h1><p>{date.today()}</p>
@@ -123,7 +129,7 @@ def write_html(path, products, movements, low, out):
 <h2>Current Inventory</h2><table><thead><tr>{''.join(f'<th>{c}</th>' for c in cols_p)}</tr></thead><tbody>{rows(products, cols_p)}</tbody></table>
 <h2>Stock Movements (latest 300)</h2><table><thead><tr><th>created_at</th><th>product_name</th><th>movement_type</th><th>quantity_change</th><th>quantity_before</th><th>quantity_after</th><th>remarks</th><th>performed_by_name</th></tr></thead><tbody>{rows(movements, ['created_at','product_name','movement_type','quantity_change','quantity_before','quantity_after','remarks','performed_by_name'])}</tbody></table>
 </body></html>"""
-    path.write_text(html, encoding='utf-8')
+    path.write_text(report_html, encoding='utf-8')
 
 
 def main() -> int:

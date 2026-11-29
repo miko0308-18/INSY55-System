@@ -15,17 +15,19 @@ $action = (string) post('action', '');
 try {
     if ($action === 'backup') {
         $type = (string) post('backup_type', 'full');
+        if (!in_array($type, ['full', 'selected'], true)) {
+            throw new RuntimeException('Invalid backup type.');
+        }
         $info = create_backup_file($type);
         db()->prepare(
-            'INSERT INTO backups (backup_type, file_name, file_path, file_size, storage_location, status, notes, created_by)
-             VALUES (?,?,?,?,?,?,?,?)'
+            'INSERT INTO backups (backup_type, file_name, file_path, file_size_bytes, status, notes, created_by)
+             VALUES (?,?,?,?,?,?,?)'
         )->execute([
             $type,
             $info['file_name'],
             $info['file_path'],
             $info['file_size'],
-            'local',
-            'Success',
+            'completed',
             'Backup created via ' . $info['method'],
             current_user()['id'],
         ]);
@@ -81,15 +83,16 @@ try {
 
         $notes = ucfirst($mode) . ' restore executed (' . $result['executed'] . ' statements).';
         db()->prepare(
-            'INSERT INTO backups (backup_type, file_name, file_path, file_size, storage_location, status, notes, created_by)
-             VALUES (?,?,?,?,?,?,?,?)'
+            'INSERT INTO restore_logs (restore_type, source_file_name, selected_tables, validation_status, validation_message, safety_backup_id, status, notes, performed_by, started_at, completed_at)
+             VALUES (?,?,?,?,?,?,?,?,?,NOW(),NOW())'
         )->execute([
-            $mode === 'full' ? 'restore_full' : 'restore_selected',
+            $mode,
             $orig,
-            null,
-            (int) ($_FILES['backup_file']['size'] ?? 0),
-            'upload',
-            'Restored',
+            $mode === 'selected' ? implode(',', $selected) : null,
+            'passed',
+            'Backup validation passed.',
+            $result['safety_backup']['id'] ?? null,
+            'completed',
             $notes,
             current_user()['id'],
         ]);
@@ -103,19 +106,27 @@ try {
     }
 } catch (Throwable $e) {
     try {
-        db()->prepare(
-            'INSERT INTO backups (backup_type, file_name, file_path, file_size, storage_location, status, notes, created_by)
-             VALUES (?,?,?,?,?,?,?,?)'
-        )->execute([
-            $action === 'backup' ? 'full' : 'restore_full',
-            'N/A',
-            null,
-            null,
-            'local',
-            'Failed',
-            substr($e->getMessage(), 0, 250),
-            current_user()['id'] ?? null,
-        ]);
+        if ($action === 'backup') {
+            db()->prepare(
+                'INSERT INTO backups (backup_type, file_name, file_path, status, notes, created_by)
+                 VALUES (?,?,?,?,?,?)'
+            )->execute([
+                'full', 'N/A', '', 'failed', substr($e->getMessage(), 0, 250), current_user()['id'] ?? null,
+            ]);
+        } elseif ($action === 'restore') {
+            db()->prepare(
+                'INSERT INTO restore_logs (restore_type, source_file_name, validation_status, validation_message, status, notes, performed_by, started_at, completed_at)
+                 VALUES (?,?,?,?,?,?,?,NOW(),NOW())'
+            )->execute([
+                in_array((string) post('restore_mode', 'full'), ['full', 'selected'], true) ? (string) post('restore_mode', 'full') : 'full',
+                basename((string) ($_FILES['backup_file']['name'] ?? 'N/A')),
+                'failed',
+                substr($e->getMessage(), 0, 255),
+                'failed',
+                substr($e->getMessage(), 0, 255),
+                current_user()['id'] ?? null,
+            ]);
+        }
     } catch (Throwable $ignored) {
     }
     log_activity($action === 'backup' ? 'backup_failed' : 'restore_failed', 'backup_restore', $e->getMessage());

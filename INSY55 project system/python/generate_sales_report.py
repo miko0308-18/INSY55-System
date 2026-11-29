@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import os
 from datetime import date
 from pathlib import Path
@@ -160,13 +161,16 @@ def write_excel(path: Path, date_from, date_to, summary, by_product, by_staff, d
 
 def write_html(path: Path, date_from, date_to, summary, by_product, by_staff, daily):
     def table(headers, rows):
-        th = "".join(f"<th>{h}</th>" for h in headers)
+        th = "".join(f"<th>{html.escape(str(h))}</th>" for h in headers)
         trs = []
         for row in rows:
-            trs.append("<tr>" + "".join(f"<td>{row.get(h,'')}</td>" for h in headers) + "</tr>")
+            trs.append("<tr>" + "".join(f"<td>{html.escape(str(row.get(h,'')))}</td>" for h in headers) + "</tr>")
         return f"<table border='1' cellpadding='6' cellspacing='0'><thead><tr>{th}</tr></thead><tbody>{''.join(trs)}</tbody></table>"
 
-    html = f"""<!DOCTYPE html>
+    date_from = html.escape(str(date_from))
+    date_to = html.escape(str(date_to))
+    summary = {key: html.escape(str(value)) for key, value in summary.items()}
+    report_html = f"""<!DOCTYPE html>
 <html><head><meta charset='utf-8'><title>Sales Report</title>
 <style>body{{font-family:Arial,sans-serif;margin:24px}} table{{border-collapse:collapse;width:100%;margin-bottom:16px}} h1,h2{{margin:0 0 8px}}</style>
 </head><body>
@@ -187,7 +191,7 @@ def write_html(path: Path, date_from, date_to, summary, by_product, by_staff, da
 <h2>Daily Sales</h2>
 {table(['day','transactions','total_sales'], daily)}
 </body></html>"""
-    path.write_text(html, encoding="utf-8")
+    path.write_text(report_html, encoding="utf-8")
 
 
 def main() -> int:
@@ -197,6 +201,14 @@ def main() -> int:
     ap.add_argument("--format", choices=["csv", "excel", "html"], default="csv")
     ap.add_argument("--output", required=True, help="Output file path")
     args = ap.parse_args()
+
+    try:
+        date_from = date.fromisoformat(args.date_from)
+        date_to = date.fromisoformat(args.date_to)
+    except ValueError:
+        ap.error("dates must use YYYY-MM-DD format")
+    if date_to < date_from:
+        ap.error("--to must be on or after --from")
 
     conn = get_conn()
     try:

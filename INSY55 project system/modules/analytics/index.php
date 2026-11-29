@@ -217,10 +217,10 @@ require __DIR__ . '/../../includes/header.php';
       new Chart(cmp, {
         type: 'bar',
         data: {
-          labels: ['Total Sales', 'Transactions'],
+          labels: ['Total Sales'],
           datasets: [
-            { label: 'Current', data: [<?= (float)$salesSummary['total_sales'] ?>, <?= (int)$salesSummary['transactions'] ?>], backgroundColor: orange },
-            { label: 'Compare', data: [<?= (float)$prevSummary['total_sales'] ?>, <?= (int)$prevSummary['transactions'] ?>], backgroundColor: '#95a5a6' }
+            { label: 'Current', data: [<?= (float)$salesSummary['total_sales'] ?>], backgroundColor: orange },
+            { label: 'Compare', data: [<?= (float)$prevSummary['total_sales'] ?>], backgroundColor: '#95a5a6' }
           ]
         },
         options: { responsive: true }

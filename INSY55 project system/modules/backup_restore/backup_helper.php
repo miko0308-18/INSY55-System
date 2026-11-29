@@ -231,20 +231,20 @@ function restore_sql_file(string $filePath, string $mode = 'full', array $select
     $safety = null;
     if ($safetyBackup) {
         try {
-            $safety = create_backup_file('safety');
+            $safety = create_backup_file('full');
             db()->prepare(
-                'INSERT INTO backups (backup_type, file_name, file_path, file_size, storage_location, status, notes, created_by)
-                 VALUES (?,?,?,?,?,?,?,?)'
+                'INSERT INTO backups (backup_type, file_name, file_path, file_size_bytes, status, notes, created_by)
+                 VALUES (?,?,?,?,?,?,?)'
             )->execute([
-                'safety',
+                'full',
                 $safety['file_name'],
                 $safety['file_path'],
                 $safety['file_size'],
-                'local',
-                'Success',
+                'completed',
                 'Automatic safety backup before restore (' . $safety['method'] . ')',
                 current_user()['id'] ?? null,
             ]);
+            $safety['id'] = (int) db()->lastInsertId();
         } catch (Throwable $e) {
             // continue but note failure
             $safety = ['error' => $e->getMessage()];

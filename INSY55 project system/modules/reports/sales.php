@@ -10,6 +10,17 @@ $to = (string) get('to', date('Y-m-d'));
 $group = (string) get('group', 'daily'); // daily, weekly, monthly
 if (!in_array($group, ['daily', 'weekly', 'monthly'], true)) $group = 'daily';
 
+try {
+    $fromDate = new DateTimeImmutable($from);
+    $toDate = new DateTimeImmutable($to);
+    if ($fromDate->format('Y-m-d') !== $from || $toDate->format('Y-m-d') !== $to || $toDate < $fromDate) {
+        throw new Exception('Invalid date range');
+    }
+} catch (Throwable $e) {
+    $from = date('Y-m-01');
+    $to = date('Y-m-d');
+}
+
 $where = "WHERE DATE(s.sale_datetime) BETWEEN ? AND ? AND s.status IN ('Completed','Edited')";
 $params = [$from, $to];
 
@@ -69,6 +80,24 @@ $trendStmt = db()->prepare(
 );
 $trendStmt->execute($params);
 $trend = $trendStmt->fetchAll();
+
+$trendLabels = array_map(function (array $row) use ($group): string {
+    $label = (string) $row['period_label'];
+    if ($group === 'monthly') {
+        $date = DateTimeImmutable::createFromFormat('!Y-m', $label);
+        return $date ? $date->format('M Y') : $label;
+    }
+    if ($group === 'weekly') {
+        if (preg_match('/^(\d{4})(\d{2})$/', $label, $matches)) {
+            $date = new DateTimeImmutable();
+            $date = $date->setISODate((int) $matches[1], (int) $matches[2]);
+            return 'Week ' . (int) $matches[2] . ', ' . $matches[1];
+        }
+        return $label;
+    }
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $label);
+    return $date ? $date->format('M j, Y') : $label;
+}, $trend);
 
 // CSV download
 if ((string) get('download') === 'csv') {
@@ -133,7 +162,6 @@ if ((string) get('download') === 'excel') {
     exit;
 }
 
-$extraScripts = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header no-print">
@@ -186,7 +214,11 @@ require __DIR__ . '/../../includes/header.php';
 <div class="card mb-3">
     <div class="card-body">
         <h2 class="h6">Sales trend (<?= e($group) ?>)</h2>
-        <canvas id="salesTrendChart" height="90"></canvas>
+        <?php if (!$trend): ?>
+            <div class="alert alert-light border mb-0">No sales trend data for the selected date range.</div>
+        <?php else: ?>
+            <canvas id="salesTrendChart" height="90" aria-label="Sales trend chart"></canvas>
+        <?php endif ?>
     </div>
 </div>
 
@@ -241,15 +273,76 @@ require __DIR__ . '/../../includes/header.php';
 
 <script>
 (function(){
-  const ctx = document.getElementById('salesTrendChart');
-  if (!ctx || typeof Chart === 'undefined') return;
-  const labels = <?= json_encode(array_map(fn($r) => (string)$r['period_label'], $trend)) ?>;
-  const totals = <?= json_encode(array_map(fn($r) => (float)$r['total_sales'], $trend)) ?>;
-  new Chart(ctx, {
+  function renderSalesTrendChart() {
+    const ctx = document.getElementById('salesTrendChart');
+    if (!ctx || typeof Chart === 'undefined') return;
+    const labels = <?= json_encode($trendLabels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    const totals = <?= json_encode(array_map(fn($r) => (float)$r['total_sales'], $trend)) ?>;
+    const transactions = <?= json_encode(array_map(fn($r) => (int)$r['transactions'], $trend)) ?>;
+    const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 });
+    new Chart(ctx, {
     type: 'line',
-    data: { labels, datasets: [{ label: 'Total Sales', data: totals, borderColor: '#e67e22', backgroundColor: 'rgba(230,126,34,0.15)', fill: true, tension: 0.25 }] },
-    options: { responsive: true, plugins: { legend: { display: true } } }
-  });
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Total Sales',
+          data: totals,
+          borderColor: '#e67e22',
+          backgroundColor: 'rgba(230,126,34,0.15)',
+          fill: true,
+          tension: 0.25,
+          yAxisID: 'sales'
+        },
+        {
+          label: 'Transactions',
+          data: transactions,
+          borderColor: '#2c7be5',
+          backgroundColor: 'rgba(44,123,229,0.12)',
+          borderDash: [6, 4],
+          tension: 0.25,
+          yAxisID: 'transactions'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: true, position: 'top' },
+        tooltip: {
+          callbacks: {
+            label(context) {
+              if (context.dataset.yAxisID === 'sales') return context.dataset.label + ': ' + peso.format(context.parsed.y);
+              return context.dataset.label + ': ' + context.parsed.y;
+            }
+          }
+        }
+      },
+      scales: {
+        sales: {
+          type: 'linear',
+          position: 'left',
+          beginAtZero: true,
+          ticks: { callback(value) { return peso.format(value); } }
+        },
+        transactions: {
+          type: 'linear',
+          position: 'right',
+          beginAtZero: true,
+          grid: { drawOnChartArea: false },
+          ticks: { precision: 0 }
+        }
+      }
+    }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderSalesTrendChart);
+  } else {
+    renderSalesTrendChart();
+  }
 })();
 </script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

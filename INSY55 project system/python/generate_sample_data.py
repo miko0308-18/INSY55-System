@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import random
 from pathlib import Path
 
 
@@ -30,8 +29,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Generate sample SQL data for Come N' Meatshop")
     parser.add_argument("--output", default="sample_data_generated.sql", help="Output .sql file path")
     args = parser.parse_args()
-
-    random.seed(42)
 
     categories = [
         (1, "Beef", "Beef cuts and products"),
@@ -60,8 +57,12 @@ def main() -> int:
     out.append("SET FOREIGN_KEY_CHECKS=0;")
     out.append("")
 
-    out.append("INSERT INTO product_categories (id, name, description, status, created_by, updated_by) VALUES")
-    out.append(",\n".join([f"({c[0]},{esc(c[1])},{esc(c[2])},'Active',1,1)" for c in categories]) + ";")
+    out.append("INSERT INTO roles (id, name, slug, description) VALUES")
+    out.append("(1,'Admin','admin','Administrator role'),(2,'Staff','staff','Staff role');")
+    out.append("")
+
+    out.append("INSERT INTO product_categories (id, name, description, status) VALUES")
+    out.append(",\n".join([f"({c[0]},{esc(c[1])},{esc(c[2])},'Active')" for c in categories]) + ";")
     out.append("")
 
     out.append("INSERT INTO products (id, name, category_id, meat_type, description, price, unit, stock_quantity, min_stock_level, image_path, barcode, supplier, status, created_by, updated_by) VALUES")
@@ -80,13 +81,13 @@ def main() -> int:
     out.append("")
 
     # Stock movements, sales, sale_items, payments, notifications, reports (simple realistic samples)
-    out.append("INSERT INTO stock_movements (id, product_id, movement_type, quantity_change, quantity_before, quantity_after, reference_type, remarks, performed_by) VALUES")
-    out.append("(1,1,'initial_stock',18.500,0.000,18.500,'product','Initial stock [Placeholder]',1),")
-    out.append("(2,2,'initial_stock',9.000,0.000,9.000,'product','Initial stock [Placeholder]',1),")
-    out.append("(3,3,'initial_stock',25.000,0.000,25.000,'product','Initial stock [Placeholder]',1),")
-    out.append("(4,4,'initial_stock',6.000,0.000,6.000,'product','Initial stock [Placeholder]',1),")
-    out.append("(5,5,'initial_stock',0.000,0.000,0.000,'product','Initial stock [Placeholder]',1),")
-    out.append("(6,6,'initial_stock',30.000,0.000,30.000,'product','Initial stock [Placeholder]',1);")
+    out.append("INSERT INTO stock_movements (id, product_id, movement_type, quantity_change, quantity_before, quantity_after, reference_type, reference_id, remarks, performed_by) VALUES")
+    out.append("(1,1,'initial',18.500,0.000,18.500,'product',1,'Initial stock [Placeholder]',1),")
+    out.append("(2,2,'initial',9.000,0.000,9.000,'product',2,'Initial stock [Placeholder]',1),")
+    out.append("(3,3,'initial',25.000,0.000,25.000,'product',3,'Initial stock [Placeholder]',1),")
+    out.append("(4,4,'initial',6.000,0.000,6.000,'product',4,'Initial stock [Placeholder]',1),")
+    out.append("(5,5,'initial',0.000,0.000,0.000,'product',5,'Initial stock [Placeholder]',1),")
+    out.append("(6,6,'initial',30.000,0.000,30.000,'product',6,'Initial stock [Placeholder]',1);")
     out.append("")
 
     now = dt.datetime.now()
@@ -107,8 +108,8 @@ def main() -> int:
     out.append("")
     out.append("INSERT INTO user_notifications (notification_id, user_id, is_read) VALUES (1,1,0),(1,2,0),(2,1,0),(2,2,0);")
     out.append("")
-    out.append("INSERT INTO reports (id, report_type, report_name, file_path, file_format, parameters_json, generated_by) VALUES")
-    out.append("(1,'sales','Sample Sales Report [Placeholder]',NULL,'csv',JSON_OBJECT('from',DATE_FORMAT(CURDATE(),'%Y-%m-01'),'to',CURDATE()),1);")
+    out.append("INSERT INTO reports (id, report_type, output_format, date_from, date_to, parameters_json, status, generated_by) VALUES")
+    out.append("(1,'sales','csv',DATE_FORMAT(CURDATE(),'%Y-%m-01'),CURDATE(),JSON_OBJECT('from',DATE_FORMAT(CURDATE(),'%Y-%m-01'),'to',CURDATE()),'generated',1);")
     out.append("")
     out.append("SET FOREIGN_KEY_CHECKS=1;")
     out.append("")

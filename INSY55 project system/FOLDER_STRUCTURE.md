@@ -1,16 +1,19 @@
 # Folder Structure
 
 This document outlines the folder and file structure of the `INSY55 project system` project.
+The `metis-dashboard` folder outside this project is excluded.
 
 ```text
 INSY55 project system/
 ├── api/                         # API endpoints (currently empty)
+│   └── .gitkeep
 ├── assets/                      # Static assets
 │   ├── css/
 │   │   ├── app.css              # Main application stylesheet
 │   │   └── login.css            # Custom login form stylesheet
 │   ├── images/
 │   │   ├── icons/               # Icon assets
+│   │   │   └── .gitkeep
 │   │   ├── login/
 │   │   │   ├── comenmeatslogo.png # Official Come N' Meatshop logo
 │   │   │   ├── eye-close.png    # Password visibility: hidden
@@ -18,6 +21,7 @@ INSY55 project system/
 │   │   └── placeholders/        # Placeholder images
 │   │       ├── avatar-placeholder.svg
 │   │       ├── logo-placeholder.svg
+│   │       ├── logo_pic.png
 │   │       ├── product-placeholder.svg
 │   │       └── receipt-placeholder.svg
 │   ├── js/
@@ -53,6 +57,7 @@ INSY55 project system/
 │   ├── analytics/
 │   │   └── index.php
 │   ├── auth/                    # Authentication module (currently empty)
+│   │   └── .gitkeep
 │   ├── backup_restore/
 │   │   ├── actions.php
 │   │   ├── backup_helper.php
@@ -88,6 +93,8 @@ INSY55 project system/
 │       ├── form.php
 │       └── index.php
 ├── python/                      # Python utility scripts
+│   ├── __pycache__/             # Generated Python bytecode cache
+│   │   └── generate_inventory_report.cpython-315.pyc
 │   ├── backup_validator.py
 │   ├── generate_inventory_report.py
 │   ├── generate_sales_report.py

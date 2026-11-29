@@ -98,8 +98,8 @@ require __DIR__ . '/../../includes/header.php';
                     <tr>
                         <td><?= e($b['file_name']) ?></td>
                         <td><?= e($b['backup_type']) ?></td>
-                        <td><span class="badge <?= $b['status']==='Success'?'bg-success':($b['status']==='Failed'?'bg-danger':'bg-secondary') ?>"><?= e($b['status']) ?></span></td>
-                        <td><?= e($b['file_size'] !== null ? number_format((float)$b['file_size']/1024, 1) . ' KB' : '—') ?></td>
+                        <td><span class="badge <?= $b['status']==='completed'?'bg-success':($b['status']==='failed'?'bg-danger':'bg-secondary') ?>"><?= e($b['status']) ?></span></td>
+                        <td><?= e($b['file_size_bytes'] !== null ? number_format((float)$b['file_size_bytes']/1024, 1) . ' KB' : '—') ?></td>
                         <td><?= e($b['created_at']) ?></td>
                         <td><?= e($b['created_by_name'] ?? 'System') ?></td>
                         <td class="text-end">

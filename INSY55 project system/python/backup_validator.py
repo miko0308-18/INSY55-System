@@ -17,13 +17,14 @@ Exit code 0 = valid, 1 = invalid.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
 REQUIRED_TABLES = [
     'users', 'roles', 'products', 'product_categories', 'stock_movements',
     'sales', 'sale_items', 'payments', 'notifications', 'user_notifications',
-    'settings', 'backups', 'activity_logs', 'reports',
+    'settings', 'backups', 'restore_logs', 'activity_logs', 'reports',
 ]
 UNSAFE_TOKENS = ['LOAD_FILE', 'INTO OUTFILE', 'INTO DUMPFILE']
 
@@ -44,7 +45,7 @@ def validate(path: Path):
         errors.append('Backup file is too large (max 50 MB).')
 
     try:
-        content = path.read_text(encoding='utf-8', errors='replace')
+        content = path.read_text(encoding='utf-8-sig', errors='replace')
     except Exception as e:
         return False, [f'Unable to read file: {e}'], warnings
 
@@ -59,7 +60,8 @@ def validate(path: Path):
 
     found = 0
     for table in REQUIRED_TABLES:
-        if f'`{table}`' in lower or f' {table} ' in lower or f'\n{table}\n' in lower:
+        escaped_table = re.escape(table)
+        if re.search(rf'(?<![a-z0-9_])`?{escaped_table}`?(?![a-z0-9_])', lower):
             found += 1
     if found < 5:
         errors.append(f'Backup does not appear to contain required application tables/structure (found {found} markers).')
