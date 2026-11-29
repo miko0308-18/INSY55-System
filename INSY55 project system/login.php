@@ -94,6 +94,7 @@ if (request_method() === 'POST') {
                     <img src="<?= e(base_url('assets/images/login/eye-close.png')) ?>" alt="" aria-hidden="true">
                 </button>
             </div>
+            <p class="login-help">Forgot your password? Contact your administrator.</p>
             <button type="submit" class="btn-login btn-login--submit"><?= e(__('Sign in')) ?></button>
         </form>
 

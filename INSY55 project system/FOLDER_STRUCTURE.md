@@ -7,12 +7,17 @@ INSY55 project system/
 ├── api/                         # API endpoints (currently empty)
 ├── assets/                      # Static assets
 │   ├── css/
-│   │   └── app.css              # Main stylesheet
+│   │   ├── app.css              # Main application stylesheet
+│   │   └── login.css            # Custom login form stylesheet
 │   ├── images/
 │   │   ├── icons/               # Icon assets
+│   │   ├── login/
+│   │   │   ├── comenmeatslogo.png # Official Come N' Meatshop logo
+│   │   │   ├── eye-close.png    # Password visibility: hidden
+│   │   │   └── eye-open.png     # Password visibility: shown
 │   │   └── placeholders/        # Placeholder images
 │   │       ├── avatar-placeholder.svg
-│   │       ├── logo-placeholder.svg
+│   │       ├── logo-placeholder.svg # Legacy; no longer used for branding
 │   │       ├── product-placeholder.svg
 │   │       └── receipt-placeholder.svg
 │   ├── js/
@@ -22,7 +27,7 @@ INSY55 project system/
 │       ├── en.php               # English language strings
 │       └── fil.php              # Filipino language strings
 ├── config/                      # Application configuration
-│   ├── app.php
+│   ├── app.php                  # App settings and official logo path
 │   ├── constants.php
 │   ├── database.php
 │   └── session.php
@@ -40,7 +45,7 @@ INSY55 project system/
 │   ├── flash.php                # Flash message helpers
 │   ├── footer.php               # Common footer template
 │   ├── functions.php            # General helper functions
-│   ├── header.php               # Common header template
+│   ├── header.php               # Shared header with official brand logo
 │   ├── lang.php                 # Localization helpers
 │   ├── notifications_helper.php # Notification helpers
 │   └── sidebar.php              # Sidebar layout/template
@@ -93,7 +98,7 @@ INSY55 project system/
 │   ├── products/                # Product-related uploads
 │   └── receipts/                # Receipt files/uploads
 ├── index.php                    # Entry point; redirects based on login state
-├── login.php                    # Login page
+├── login.php                    # Branded login form and authentication handler
 ├── logout.php                   # Logout handler
 ├── README.md                    # Project overview/readme
 └── SETUP_INSTRUCTIONS.md        # Setup instructions

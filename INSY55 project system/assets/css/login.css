@@ -153,6 +153,12 @@ body.login-page {
   outline-offset: 2px;
 }
 
+.login-help {
+  margin: -7px 0 0;
+  color: #5f6368;
+  font-size: 0.82rem;
+}
+
 .eye-icon img {
   display: block;
   width: 24px;
