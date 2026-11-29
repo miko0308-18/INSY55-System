@@ -71,7 +71,7 @@ if (request_method() === 'POST') {
 <div class="auth-layout">
     <div class="auth-form-panel">
         <div class="auth-card">
-            <img class="logo" src="<?= e(base_url('assets/images/placeholders/logo-placeholder.svg')) ?>" alt="[Logo Placeholder]">
+            <img class="logo" src="<?= e(base_url(app_config('business.logo'))) ?>" alt="Come N' Meatshop logo">
             <h1 class="h3 mb-1"><?= e(app_config('business.name')) ?></h1>
             <p class="text-muted mb-4"><?= e(__('Welcome back')) ?>. <?= e(__('Sign in')) ?> to continue.</p>
 

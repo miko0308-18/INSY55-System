@@ -21,7 +21,7 @@ $pageTitle = $pageTitle ?? app_config('name');
             <i class="bi bi-list"></i>
         </button>
         <div class="brand-lockup">
-            <img src="<?= e(base_url(app_config('business.logo'))) ?>" alt="[Logo Placeholder]">
+            <img src="<?= e(base_url(app_config('business.logo'))) ?>" alt="Come N' Meatshop logo">
             <div>
                 <div class="brand-name"><?= e(app_config('business.name')) ?></div>
                 <div class="brand-sub">[Business Placeholder]</div>

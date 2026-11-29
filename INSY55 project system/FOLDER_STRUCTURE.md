@@ -13,6 +13,7 @@ INSY55 project system/
 │   │   └── placeholders/        # Placeholder images
 │   │       ├── avatar-placeholder.svg
 │   │       ├── logo-placeholder.svg
+│   │       ├── logo_pic.png
 │   │       ├── product-placeholder.svg
 │   │       └── receipt-placeholder.svg
 │   ├── js/
