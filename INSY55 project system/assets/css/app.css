@@ -197,7 +197,7 @@ a:hover { color: var(--cnm-primary-dark); }
 .auth-aside {
   background:
     linear-gradient(160deg, rgba(234,88,12,.92), rgba(194,65,12,.85)),
-    url('../images/placeholders/logo-placeholder.svg') center/cover;
+    url('../images/login/comenmeatslogo.png') center/cover;
   color: #fff;
   display: flex;
   align-items: flex-end;

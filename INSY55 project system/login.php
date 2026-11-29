@@ -63,74 +63,71 @@ if (request_method() === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e(__('Login')) ?> | <?= e(app_config('name')) ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="<?= e(base_url('assets/css/app.css')) ?>" rel="stylesheet">
+    <link href="<?= e(base_url('assets/css/login.css')) ?>" rel="stylesheet">
 </head>
-<body>
-<div class="auth-layout">
-    <div class="auth-form-panel">
-        <div class="auth-card">
-            <img class="logo" src="<?= e(base_url('assets/images/placeholders/logo-placeholder.svg')) ?>" alt="[Logo Placeholder]">
-            <h1 class="h3 mb-1"><?= e(app_config('business.name')) ?></h1>
-            <p class="text-muted mb-4"><?= e(__('Welcome back')) ?>. <?= e(__('Sign in')) ?> to continue.</p>
+<body class="login-page">
+<main class="container">
+    <section class="form" aria-labelledby="login-heading">
+        <div class="form-logo">
+            <img src="<?= e(base_url('assets/images/login/comenmeatslogo.png')) ?>" alt="<?= e(app_config('business.name')) ?> logo">
+        </div>
+        <header class="form-header">
+            <h1 id="login-heading"><?= e(__('Welcome back')) ?></h1>
+            <p><?= e(__('Sign in')) ?> to continue.</p>
+        </header>
 
-            <?php if ($error): ?>
-                <div class="alert alert-danger"><?= e($error) ?></div>
-            <?php endif; ?>
-            <?php render_flashes(); ?>
+        <?php if ($error): ?>
+            <div class="alert alert-danger" role="alert"><?= e($error) ?></div>
+        <?php endif; ?>
+        <?php render_flashes(); ?>
 
-            <form method="post" autocomplete="off">
-                <?= csrf_field() ?>
-                <div class="mb-3">
-                    <label class="form-label" for="login"><?= e(__('Username or Email')) ?></label>
-                    <input type="text" id="login" name="login" class="form-control" required value="<?= e((string) post('login', '')) ?>">
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="password"><?= e(__('Password')) ?></label>
-                    <div class="input-group">
-                        <input type="password" id="password" name="password" class="form-control" required>
-                        <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Show password" title="Show password">
-                            <i class="bi bi-eye" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary w-100"><?= e(__('Sign in')) ?></button>
-            </form>
-
-            <div class="mt-4 p-3 border rounded bg-light small">
-                <div class="fw-semibold mb-2"><i class="bi bi-person-badge me-1"></i>Demo accounts</div>
-                <ul class="mb-0 ps-3">
-                    <li><strong>Admin:</strong> <code>admin</code> / <code>Admin@123</code></li>
-                    <li><strong>Staff:</strong> <code>staff</code> / <code>Staff@123</code></li>
-                    <li><strong>Staff:</strong> <code>staff.maria</code> / <code>Staff@123</code></li>
-                </ul>
-                <div class="text-muted mt-2">Demo/placeholder credentials from sample data — change passwords after first login.</div>
+        <form action="<?= e(base_url('login.php')) ?>" method="post" class="form-box" autocomplete="on">
+            <?= csrf_field() ?>
+            <div class="input-group">
+                <input type="text" id="login" name="login" class="input-field" placeholder=" " required autocomplete="username" value="<?= e((string) post('login', '')) ?>">
+                <label for="login" class="floating-label"><?= e(__('Username or Email')) ?></label>
             </div>
-        </div>
-    </div>
-    <aside class="auth-aside">
-        <div>
-            <h2 class="h4">Inventory for a modern meatshop</h2>
-            <p class="mb-0 opacity-75">Track stock, record sales, and view analytics — [Business Placeholder]</p>
-        </div>
-    </aside>
-</div>
+            <div class="input-group">
+                <input type="password" id="password" name="password" class="input-field" placeholder=" " required autocomplete="current-password">
+                <label for="password" class="floating-label"><?= e(__('Password')) ?></label>
+                <button class="eye-icon" type="button" id="togglePassword" aria-label="Show password" aria-pressed="false">
+                    <img src="<?= e(base_url('assets/images/login/eye-close.png')) ?>" alt="" aria-hidden="true">
+                </button>
+            </div>
+            <button type="submit" class="btn-login btn-login--submit"><?= e(__('Sign in')) ?></button>
+        </form>
+
+        <aside class="demo-accounts" aria-label="Demo accounts">
+            <strong>Demo accounts</strong>
+            <p><span>Admin:</span> <code>admin</code> / <code>Admin@123</code></p>
+            <p><span>Staff:</span> <code>staff</code> / <code>Staff@123</code></p>
+            <p><span>Staff:</span> <code>staff.maria</code> / <code>Staff@123</code></p>
+        </aside>
+    </section>
+</main>
 <script>
 (function () {
     var toggle = document.getElementById('togglePassword');
     var password = document.getElementById('password');
-    if (!toggle || !password) return;
-    toggle.addEventListener('click', function () {
-        var isHidden = password.getAttribute('type') === 'password';
-        password.setAttribute('type', isHidden ? 'text' : 'password');
-        var icon = toggle.querySelector('i');
-        if (icon) {
-            icon.classList.toggle('bi-eye', !isHidden);
-            icon.classList.toggle('bi-eye-slash', isHidden);
-        }
-        toggle.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
-        toggle.setAttribute('title', isHidden ? 'Hide password' : 'Show password');
+    if (toggle && password) {
+        var icon = toggle.querySelector('img');
+        toggle.addEventListener('click', function () {
+            var isHidden = password.type === 'password';
+            password.type = isHidden ? 'text' : 'password';
+            toggle.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+            toggle.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+            if (icon) {
+                icon.src = isHidden
+                    ? <?= json_encode(base_url('assets/images/login/eye-open.png')) ?>
+                    : <?= json_encode(base_url('assets/images/login/eye-close.png')) ?>;
+            }
+        });
+    }
+
+    document.querySelectorAll('.alert .btn-close').forEach(function (button) {
+        button.addEventListener('click', function () {
+            button.closest('.alert').remove();
+        });
     });
 })();
 </script>

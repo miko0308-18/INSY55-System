@@ -1,8 +1,8 @@
 # Web-Based Inventory Management System for Come N' Meatshop
 
-A local web application for **Come N' Meatshop** (placeholder business) built with **HTML5, CSS3, JavaScript, PHP, MySQL/MariaDB, and Python** for a local **Laragon** environment (also compatible with XAMPP).
+A local web application for **Come N' Meatshop** built with **HTML5, CSS3, JavaScript, PHP, MySQL/MariaDB, and Python** for a local **Laragon** environment (also compatible with XAMPP).
 
-> **Placeholders:** Logo, business name/address/contact, receipt design text, staff/customer names, and sample product images are placeholders and clearly marked for easy replacement.
+> **Official branding:** The Come N' Meatshop logo is used throughout the application. Business address/contact details, receipt text, staff/customer names, and sample product images remain placeholders.
 
 ## Tech stack
 - PHP 8+ (PDO, sessions), MySQL/MariaDB (phpMyAdmin/HeidiSQL)

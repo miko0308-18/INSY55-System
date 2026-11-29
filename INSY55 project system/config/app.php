@@ -24,7 +24,7 @@ return [
         'address' => '[Business Address Placeholder]',
         'phone' => '[Contact Number Placeholder]',
         'email' => '[Business Email Placeholder]',
-        'logo' => 'assets/images/placeholders/logo-placeholder.svg',
+        'logo' => 'assets/images/login/comenmeatslogo.png',
         'receipt_footer' => "Thank you for shopping at Come N' Meatshop!",
     ],
 ];

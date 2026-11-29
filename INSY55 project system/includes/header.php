@@ -21,10 +21,10 @@ $pageTitle = $pageTitle ?? app_config('name');
             <i class="bi bi-list"></i>
         </button>
         <div class="brand-lockup">
-            <img src="<?= e(base_url(app_config('business.logo'))) ?>" alt="[Logo Placeholder]">
+            <img src="<?= e(base_url(app_config('business.logo'))) ?>" alt="<?= e(app_config('business.name')) ?> logo">
             <div>
                 <div class="brand-name"><?= e(app_config('business.name')) ?></div>
-                <div class="brand-sub">[Business Placeholder]</div>
+                <div class="brand-sub"><?= e(app_config('tagline')) ?></div>
             </div>
         </div>
         <div class="ms-auto d-flex align-items-center gap-2">
