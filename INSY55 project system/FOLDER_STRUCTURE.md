@@ -17,7 +17,7 @@ INSY55 project system/
 │   │   │   └── eye-open.png     # Password visibility: shown
 │   │   └── placeholders/        # Placeholder images
 │   │       ├── avatar-placeholder.svg
-│   │       ├── logo-placeholder.svg # Legacy; no longer used for branding
+│   │       ├── logo-placeholder.svg
 │   │       ├── product-placeholder.svg
 │   │       └── receipt-placeholder.svg
 │   ├── js/
