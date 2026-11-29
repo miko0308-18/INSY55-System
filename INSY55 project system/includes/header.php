@@ -12,7 +12,7 @@ $pageTitle = $pageTitle ?? app_config('name');
     <title><?= e($pageTitle) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="<?= e(base_url('assets/css/app.css')) ?>" rel="stylesheet">
+    <link href="<?= e(base_url('assets/css/app.css') . '?v=' . filemtime(__DIR__ . '/../assets/css/app.css')) ?>" rel="stylesheet">
 </head>
 <body>
 <div class="admin-app">
@@ -24,7 +24,6 @@ $pageTitle = $pageTitle ?? app_config('name');
             <img src="<?= e(base_url(app_config('business.logo'))) ?>" alt="<?= e(app_config('business.name')) ?> logo">
             <div>
                 <div class="brand-name"><?= e(app_config('business.name')) ?></div>
-                <div class="brand-sub"><?= e(app_config('tagline')) ?></div>
             </div>
         </div>
         <div class="ms-auto d-flex align-items-center gap-2">
@@ -42,7 +41,7 @@ $pageTitle = $pageTitle ?? app_config('name');
                 <?php endif; ?>
             </a>
             <div class="dropdown">
-                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-label="Open account menu">
                     <img src="<?= e(base_url($user['avatar_path'] ?? 'assets/images/placeholders/avatar-placeholder.svg')) ?>" alt="" width="22" height="22" class="rounded-circle me-1">
                     <?= e($user['full_name'] ?? '') ?>
                 </button>

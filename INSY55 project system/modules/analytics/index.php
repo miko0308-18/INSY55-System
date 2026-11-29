@@ -38,7 +38,7 @@ function sales_aggregate(string $from, string $to, string $group): array {
     return ['rows' => $rows, 'summary' => $summary];
 }
 
-$current = sales_aggregate($from, $to, $group);
+$currentSales = sales_aggregate($from, $to, $group);
 $previous = sales_aggregate($compareFrom, $compareTo, $group);
 
 $topProductsStmt = db()->prepare(
@@ -82,12 +82,11 @@ $inventoryValue = db()->query(
      FROM products WHERE status='Active'"
 )->fetch() ?: [];
 
-$salesSummary = $current['summary'];
+$salesSummary = $currentSales['summary'];
 $prevSummary = $previous['summary'];
 $deltaSales = (float)$salesSummary['total_sales'] - (float)$prevSummary['total_sales'];
 $deltaTx = (int)$salesSummary['transactions'] - (int)$prevSummary['transactions'];
 
-$extraScripts = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
@@ -198,56 +197,58 @@ require __DIR__ . '/../../includes/header.php';
 
 <script>
 (function(){
-  if (typeof Chart === 'undefined') return;
-  const orange = '#e67e22';
-  const orangeSoft = 'rgba(230,126,34,0.18)';
-  const trend = document.getElementById('trendChart');
-  if (trend) {
-    new Chart(trend, {
-      type: 'line',
-      data: {
-        labels: <?= json_encode(array_map(fn($r)=>(string)$r['label'],$current['rows'])) ?>,
-        datasets: [{ label: 'Total Sales', data: <?= json_encode(array_map(fn($r)=>(float)$r['total_sales'],$current['rows'])) ?>, borderColor: orange, backgroundColor: orangeSoft, fill: true, tension: 0.25 }]
-      },
-      options: { responsive: true }
-    });
-  }
-  const cmp = document.getElementById('compareChart');
-  if (cmp) {
-    new Chart(cmp, {
-      type: 'bar',
-      data: {
-        labels: ['Total Sales', 'Transactions'],
-        datasets: [
-          { label: 'Current', data: [<?= (float)$salesSummary['total_sales'] ?>, <?= (int)$salesSummary['transactions'] ?>], backgroundColor: orange },
-          { label: 'Compare', data: [<?= (float)$prevSummary['total_sales'] ?>, <?= (int)$prevSummary['transactions'] ?>], backgroundColor: '#95a5a6' }
-        ]
-      },
-      options: { responsive: true }
-    });
-  }
-  const top = document.getElementById('topProductsChart');
-  if (top) {
-    new Chart(top, {
-      type: 'bar',
-      data: {
-        labels: <?= json_encode(array_map(fn($r)=>$r['name'],$topProducts)) ?>,
-        datasets: [{ label: 'Qty sold', data: <?= json_encode(array_map(fn($r)=>(float)$r['qty_sold'],$topProducts)) ?>, backgroundColor: orange }]
-      },
-      options: { indexAxis: 'y', responsive: true }
-    });
-  }
-  const cat = document.getElementById('categoriesChart');
-  if (cat) {
-    new Chart(cat, {
-      type: 'doughnut',
-      data: {
-        labels: <?= json_encode(array_map(fn($r)=>$r['category'],$topCategories)) ?>,
-        datasets: [{ data: <?= json_encode(array_map(fn($r)=>(float)$r['sales_amount'],$topCategories)) ?>, backgroundColor: ['#e67e22','#d35400','#f39c12','#95a5a6','#7f8c8d','#34495e','#e74c3c','#2ecc71','#3498db','#9b59b6'] }]
-      },
-      options: { responsive: true }
-    });
-  }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') return;
+    const orange = '#e67e22';
+    const orangeSoft = 'rgba(230,126,34,0.18)';
+    const trend = document.getElementById('trendChart');
+    if (trend) {
+      new Chart(trend, {
+        type: 'line',
+        data: {
+          labels: <?= json_encode(array_column($currentSales['rows'], 'label')) ?>,
+          datasets: [{ label: 'Total Sales', data: <?= json_encode(array_map('floatval', array_column($currentSales['rows'], 'total_sales'))) ?>, borderColor: orange, backgroundColor: orangeSoft, fill: true, tension: 0.25 }]
+        },
+        options: { responsive: true }
+      });
+    }
+    const cmp = document.getElementById('compareChart');
+    if (cmp) {
+      new Chart(cmp, {
+        type: 'bar',
+        data: {
+          labels: ['Total Sales', 'Transactions'],
+          datasets: [
+            { label: 'Current', data: [<?= (float)$salesSummary['total_sales'] ?>, <?= (int)$salesSummary['transactions'] ?>], backgroundColor: orange },
+            { label: 'Compare', data: [<?= (float)$prevSummary['total_sales'] ?>, <?= (int)$prevSummary['transactions'] ?>], backgroundColor: '#95a5a6' }
+          ]
+        },
+        options: { responsive: true }
+      });
+    }
+    const top = document.getElementById('topProductsChart');
+    if (top) {
+      new Chart(top, {
+        type: 'bar',
+        data: {
+          labels: <?= json_encode(array_column($topProducts, 'name')) ?>,
+          datasets: [{ label: 'Qty sold', data: <?= json_encode(array_map('floatval', array_column($topProducts, 'qty_sold'))) ?>, backgroundColor: orange }]
+        },
+        options: { indexAxis: 'y', responsive: true }
+      });
+    }
+    const cat = document.getElementById('categoriesChart');
+    if (cat) {
+      new Chart(cat, {
+        type: 'doughnut',
+        data: {
+          labels: <?= json_encode(array_column($topCategories, 'category')) ?>,
+          datasets: [{ data: <?= json_encode(array_map('floatval', array_column($topCategories, 'sales_amount'))) ?>, backgroundColor: ['#e67e22','#d35400','#f39c12','#95a5a6','#7f8c8d','#34495e','#e74c3c','#2ecc71','#3498db','#9b59b6'] }]
+        },
+        options: { responsive: true }
+      });
+    }
+  });
 })();
 </script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

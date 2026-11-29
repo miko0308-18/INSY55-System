@@ -5,7 +5,6 @@ require_once __DIR__ . '/../../includes/auth_check.php';
 require_admin();
 
 $pageTitle = page_title('Inventory Report');
-$nearDays = (int) setting('near_expiry_days', 3);
 
 $products = db()->query(
     "SELECT p.*, c.name AS category_name
@@ -16,14 +15,6 @@ $products = db()->query(
 
 $low = array_filter($products, fn($p) => $p['status'] === 'Active' && (float)$p['stock_quantity'] > 0 && (float)$p['stock_quantity'] <= (float)$p['min_stock_level']);
 $out = array_filter($products, fn($p) => $p['status'] === 'Active' && (float)$p['stock_quantity'] <= 0);
-$expired = array_filter($products, fn($p) => $p['status'] === 'Active' && !empty($p['expiration_date']) && strtotime($p['expiration_date']) < strtotime(date('Y-m-d')));
-$near = array_filter($products, function ($p) use ($nearDays) {
-    if ($p['status'] !== 'Active' || empty($p['expiration_date'])) return false;
-    $exp = strtotime($p['expiration_date']);
-    $today = strtotime(date('Y-m-d'));
-    $limit = strtotime("+{$nearDays} days", $today);
-    return $exp >= $today && $exp <= $limit;
-});
 $archived = array_filter($products, fn($p) => $p['status'] !== 'Active');
 
 $movements = db()->query(
@@ -52,9 +43,9 @@ function output_inventory_csv(array $products, array $movements): void {
     fputcsv($out, ['Inventory Report', date('Y-m-d H:i:s')]);
     fputcsv($out, []);
     fputcsv($out, ['Current Inventory']);
-    fputcsv($out, ['Name','Category','Meat Type','Price','Unit','Stock','Min Stock','Expiration','Status']);
+    fputcsv($out, ['Name','Category','Meat Type','Price','Unit','Stock','Min Stock','Status']);
     foreach ($products as $p) {
-        fputcsv($out, [$p['name'],$p['category_name'],$p['meat_type'],$p['price'],$p['unit'],$p['stock_quantity'],$p['min_stock_level'],$p['expiration_date'],$p['status']]);
+        fputcsv($out, [$p['name'],$p['category_name'],$p['meat_type'],$p['price'],$p['unit'],$p['stock_quantity'],$p['min_stock_level'],$p['status']]);
     }
     fputcsv($out, []);
     fputcsv($out, ['Stock Movement History (latest 200)']);
@@ -72,9 +63,9 @@ function output_inventory_excel(array $products, array $movements): void {
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     echo "<html><head><meta charset=\"UTF-8\"></head><body>";
     echo "<h2>Inventory Report (" . date('Y-m-d H:i:s') . ")</h2>";
-    echo "<h3>Current Inventory</h3><table border='1'><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Unit</th><th>Stock</th><th>Min</th><th>Expiration</th><th>Status</th></tr>";
+    echo "<h3>Current Inventory</h3><table border='1'><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Unit</th><th>Stock</th><th>Min</th><th>Status</th></tr>";
     foreach ($products as $p) {
-        echo "<tr><td>" . e($p['name']) . "</td><td>" . e((string)$p['category_name']) . "</td><td>" . e($p['meat_type']) . "</td><td>{$p['price']}</td><td>" . e($p['unit']) . "</td><td>{$p['stock_quantity']}</td><td>{$p['min_stock_level']}</td><td>" . e((string)$p['expiration_date']) . "</td><td>" . e($p['status']) . "</td></tr>";
+        echo "<tr><td>" . e($p['name']) . "</td><td>" . e((string)$p['category_name']) . "</td><td>" . e($p['meat_type']) . "</td><td>{$p['price']}</td><td>" . e($p['unit']) . "</td><td>{$p['stock_quantity']}</td><td>{$p['min_stock_level']}</td><td>" . e($p['status']) . "</td></tr>";
     }
     echo "</table>";
     echo "<h3>Stock Movement History (latest 200)</h3><table border='1'><tr><th>Date</th><th>Product</th><th>Type</th><th>Change</th><th>Before</th><th>After</th><th>Reference</th><th>Remarks</th><th>By</th></tr>";
@@ -105,10 +96,20 @@ require __DIR__ . '/../../includes/header.php';
 </div>
 
 <div class="row g-3 mb-3">
-    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Low stock</div><div class="h4 mb-0"><?= count($low) ?></div></div></div></div>
-    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Out of stock</div><div class="h4 mb-0"><?= count($out) ?></div></div></div></div>
-    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Near expiry</div><div class="h4 mb-0"><?= count($near) ?></div></div></div></div>
-    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Expired</div><div class="h4 mb-0"><?= count($expired) ?></div></div></div></div>
+    <div class="col-md-6">
+        <div class="card status-summary status-<?= $low ? 'warning' : 'healthy' ?>"><div class="card-body">
+            <div class="text-muted small"><i class="bi bi-exclamation-circle-fill status-mark status-<?= $low ? 'warning' : 'healthy' ?>" aria-hidden="true"></i> Low stock</div>
+            <div class="h4 mb-1"><?= count($low) ?></div>
+            <span class="status-chip status-<?= $low ? 'warning' : 'healthy' ?>"><?= e($low ? __('Low') : __('Healthy')) ?></span>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card status-summary status-<?= $out ? 'critical' : 'healthy' ?>"><div class="card-body">
+            <div class="text-muted small"><i class="bi bi-exclamation-triangle-fill status-mark status-<?= $out ? 'critical' : 'healthy' ?>" aria-hidden="true"></i> Out of stock</div>
+            <div class="h4 mb-1"><?= count($out) ?></div>
+            <span class="status-chip status-<?= $out ? 'critical' : 'healthy' ?>"><?= e($out ? __('Out of Stock') : __('Healthy')) ?></span>
+        </div></div>
+    </div>
 </div>
 
 <div class="card mb-3">
@@ -116,18 +117,23 @@ require __DIR__ . '/../../includes/header.php';
         <h2 class="h6">Current inventory list</h2>
         <div class="table-responsive">
             <table class="table table-sm align-middle">
-                <thead><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Unit</th><th>Stock</th><th>Min</th><th>Expiration</th><th>Status</th></tr></thead>
+                <thead><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Unit</th><th>Stock</th><th>Min</th><th>Status</th></tr></thead>
                 <tbody>
                 <?php foreach ($products as $p): ?>
+                    <?php $stockStatus = product_stock_status($p['stock_quantity'], $p['min_stock_level']); ?>
                     <tr>
                         <td><?= e($p['name']) ?></td>
                         <td><?= e((string)$p['category_name']) ?></td>
                         <td><?= e($p['meat_type']) ?></td>
                         <td><?= e(money($p['price'])) ?></td>
                         <td><?= e($p['unit']) ?></td>
-                        <td><?= e((string)$p['stock_quantity']) ?></td>
+                        <td>
+                            <span class="status-chip status-<?= e($stockStatus['level']) ?>">
+                                <i class="bi <?= e($stockStatus['icon']) ?>" aria-hidden="true"></i>
+                                <?= e($stockStatus['label']) ?> · <?= e((string)$p['stock_quantity']) ?>
+                            </span>
+                        </td>
                         <td><?= e((string)$p['min_stock_level']) ?></td>
-                        <td><?= e((string)($p['expiration_date'] ?? '—')) ?></td>
                         <td><?= e($p['status']) ?></td>
                     </tr>
                 <?php endforeach; ?>
@@ -138,25 +144,28 @@ require __DIR__ . '/../../includes/header.php';
 </div>
 
 <div class="row g-3 mb-3">
-    <div class="col-lg-6">
+    <div class="col-12">
         <div class="card h-100"><div class="card-body">
             <h2 class="h6">Low / out of stock</h2>
-            <ul class="mb-0 small">
+            <div class="stock-alert-list">
                 <?php foreach (array_merge($low, $out) as $p): ?>
-                    <li><?= e($p['name']) ?> — stock <?= e((string)$p['stock_quantity']) ?> / min <?= e((string)$p['min_stock_level']) ?></li>
+                    <?php $stockStatus = product_stock_status($p['stock_quantity'], $p['min_stock_level']); ?>
+                    <div class="stock-status-row status-<?= e($stockStatus['level']) ?>">
+                        <div class="stock-status-main">
+                            <span class="status-chip status-<?= e($stockStatus['level']) ?>">
+                                <i class="bi <?= e($stockStatus['icon']) ?>" aria-hidden="true"></i>
+                                <?= e($stockStatus['label']) ?>
+                            </span>
+                            <div class="stock-product-details">
+                                <strong><?= e($p['name']) ?></strong>
+                                <span class="text-muted"><?= e((string)$p['stock_quantity']) ?> <?= e($p['unit']) ?> <?= e(__('remaining')) ?></span>
+                            </div>
+                        </div>
+                        <div class="stock-minimum text-muted"><?= e(__('Minimum')) ?>: <?= e((string)$p['min_stock_level']) ?> <?= e($p['unit']) ?></div>
+                    </div>
                 <?php endforeach; ?>
-                <?php if (!$low && !$out): ?><li class="text-muted">None</li><?php endif; ?>
-            </ul>
-        </div></div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card h-100"><div class="card-body">
-            <h2 class="h6">Near-expiry / expired</h2>
-            <ul class="mb-0 small">
-                <?php foreach ($near as $p): ?><li>[Near] <?= e($p['name']) ?> — <?= e((string)$p['expiration_date']) ?></li><?php endforeach; ?>
-                <?php foreach ($expired as $p): ?><li>[Expired] <?= e($p['name']) ?> — <?= e((string)$p['expiration_date']) ?></li><?php endforeach; ?>
-                <?php if (!$near && !$expired): ?><li class="text-muted">None</li><?php endif; ?>
-            </ul>
+                <?php if (!$low && !$out): ?><div class="text-muted">None</div><?php endif; ?>
+            </div>
         </div></div>
     </div>
 </div>

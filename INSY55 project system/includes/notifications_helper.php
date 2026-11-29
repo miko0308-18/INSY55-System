@@ -167,7 +167,6 @@ function notify_once(
 function check_inventory_alerts(): void
 {
     $pdo = db();
-    $nearDays = (int) app_config('near_expiry_days');
 
     $low = $pdo->query(
         "SELECT id, name, stock_quantity, min_stock_level FROM products
@@ -197,45 +196,6 @@ function check_inventory_alerts(): void
             $p['name'] . ' is out of stock.',
             'danger',
             'All',
-            'inventory',
-            'product',
-            $p['id'],
-            'modules/inventory/index.php?q=' . urlencode($p['name'])
-        );
-    }
-
-    $near = $pdo->prepare(
-        "SELECT id, name, expiration_date FROM products
-         WHERE status = 'Active' AND expiration_date IS NOT NULL
-           AND expiration_date >= CURDATE()
-           AND expiration_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY)"
-    );
-    $near->execute([$nearDays]);
-    foreach ($near->fetchAll() as $p) {
-        notify_once(
-            'near_expiry',
-            'Near expiry: ' . $p['name'],
-            $p['name'] . ' expires on ' . $p['expiration_date'] . '.',
-            'warning',
-            'All',
-            'inventory',
-            'product',
-            $p['id'],
-            'modules/inventory/index.php?q=' . urlencode($p['name'])
-        );
-    }
-
-    $expired = $pdo->query(
-        "SELECT id, name, expiration_date FROM products
-         WHERE status = 'Active' AND expiration_date IS NOT NULL AND expiration_date < CURDATE()"
-    )->fetchAll();
-    foreach ($expired as $p) {
-        notify_once(
-            'expired_product',
-            'Expired: ' . $p['name'],
-            $p['name'] . ' expired on ' . $p['expiration_date'] . '.',
-            'danger',
-            'Admin',
             'inventory',
             'product',
             $p['id'],

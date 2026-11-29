@@ -11,6 +11,12 @@ if (!in_array($filter, ['all', 'unread', 'read'], true)) {
 }
 
 $notifications = fetch_user_notifications($userId, $filter === 'all' ? null : $filter, 100);
+$severityStatuses = [
+    'danger' => ['level' => 'critical', 'label' => __('Warning'), 'icon' => 'bi-exclamation-triangle-fill'],
+    'warning' => ['level' => 'warning', 'label' => __('Warning'), 'icon' => 'bi-exclamation-circle-fill'],
+    'success' => ['level' => 'healthy', 'label' => __('Success'), 'icon' => 'bi-check-circle-fill'],
+    'info' => ['level' => 'info', 'label' => __('Information'), 'icon' => 'bi-info-circle-fill'],
+];
 
 require __DIR__ . '/../../includes/header.php';
 ?>
@@ -49,20 +55,22 @@ require __DIR__ . '/../../includes/header.php';
         <?php foreach ($notifications as $n): ?>
             <?php
             $severity = $n['severity'] ?? 'info';
-            $badge = 'bg-secondary';
-            if ($severity === 'success') $badge = 'bg-success';
-            elseif ($severity === 'warning') $badge = 'bg-warning text-dark';
-            elseif ($severity === 'danger') $badge = 'bg-danger';
-            elseif ($severity === 'info') $badge = 'bg-info';
+            $severityStatus = $severityStatuses[$severity] ?? $severityStatuses['info'];
+            if (($n['notification_type'] ?? '') === 'out_of_stock') {
+                $severityStatus['label'] = __('Out of Stock');
+            }
             $isRead = (int) ($n['is_read'] ?? 0) === 1;
             ?>
-            <div class="list-group-item <?= $isRead ? '' : 'bg-light' ?>">
+            <div class="list-group-item notification-item status-<?= e($severityStatus['level']) ?> <?= $isRead ? '' : 'notification-unread' ?>">
                 <div class="d-flex justify-content-between align-items-start gap-3">
                     <div class="flex-grow-1">
                         <div class="d-flex align-items-center gap-2 mb-1">
-                            <span class="badge <?= $badge ?>"><?= e(ucfirst($severity)) ?></span>
+                            <span class="status-chip status-<?= e($severityStatus['level']) ?>">
+                                <i class="bi <?= e($severityStatus['icon']) ?>" aria-hidden="true"></i>
+                                <?= e($severityStatus['label']) ?>
+                            </span>
                             <strong><?= e($n['title']) ?></strong>
-                            <?php if (!$isRead): ?><span class="badge bg-primary">New</span><?php endif; ?>
+                            <?php if (!$isRead): ?><span class="status-chip status-info"><?= e(__('New')) ?></span><?php endif; ?>
                         </div>
                         <div class="text-muted small mb-1"><?= e($n['message']) ?></div>
                         <div class="text-muted small"><?= e($n['notified_at'] ?? '') ?> · <?= e($n['notification_type'] ?? '') ?></div>

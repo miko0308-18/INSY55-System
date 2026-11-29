@@ -8,7 +8,6 @@ $q = trim((string) get('q', ''));
 $status = (string) get('status', 'Active');
 $filter = (string) get('filter', '');
 $admin = is_admin();
-$nearDays = (int) app_config('near_expiry_days');
 
 $sql = "SELECT p.*, c.name AS category_name
         FROM products p
@@ -29,11 +28,6 @@ if ($filter === 'low') {
     $sql .= ' AND p.stock_quantity > 0 AND p.stock_quantity <= p.min_stock_level';
 } elseif ($filter === 'out') {
     $sql .= ' AND p.stock_quantity <= 0';
-} elseif ($filter === 'near') {
-    $sql .= ' AND p.expiration_date IS NOT NULL AND p.expiration_date >= CURDATE() AND p.expiration_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY)';
-    $params[] = $nearDays;
-} elseif ($filter === 'expired') {
-    $sql .= ' AND p.expiration_date IS NOT NULL AND p.expiration_date < CURDATE()';
 }
 $sql .= ' ORDER BY p.name ASC';
 
@@ -46,7 +40,7 @@ require __DIR__ . '/../../includes/header.php';
 <div class="page-header">
     <div>
         <h1><?= e(__('Inventory')) ?></h1>
-        <p class="subtitle">Products, stock levels, and expiry tracking</p>
+        <p class="subtitle">Products and stock levels</p>
     </div>
     <div class="d-flex gap-2">
         <?php if ($admin): ?>
@@ -73,8 +67,6 @@ require __DIR__ . '/../../includes/header.php';
                     <option value="">All stock states</option>
                     <option value="low" <?= $filter === 'low' ? 'selected' : '' ?>><?= e(__('Low Stock Items')) ?></option>
                     <option value="out" <?= $filter === 'out' ? 'selected' : '' ?>><?= e(__('Out of Stock')) ?></option>
-                    <option value="near" <?= $filter === 'near' ? 'selected' : '' ?>><?= e(__('Near Expiry')) ?></option>
-                    <option value="expired" <?= $filter === 'expired' ? 'selected' : '' ?>><?= e(__('Expired')) ?></option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -93,25 +85,15 @@ require __DIR__ . '/../../includes/header.php';
                 <th>Category</th>
                 <th>Price</th>
                 <th>Stock</th>
-                <th>Expiry</th>
                 <th><?= e(__('Status')) ?></th>
                 <th><?= e(__('Actions')) ?></th>
             </tr>
             </thead>
             <tbody>
             <?php if (!$products): ?>
-                <tr><td colspan="7" class="text-muted p-3"><?= e(__('No records found.')) ?></td></tr>
+                <tr><td colspan="6" class="text-muted p-3"><?= e(__('No records found.')) ?></td></tr>
             <?php else: foreach ($products as $p): ?>
-                <?php
-                $stockClass = 'badge-soft-success';
-                if ((float) $p['stock_quantity'] <= 0) $stockClass = 'badge-soft-danger';
-                elseif ((float) $p['stock_quantity'] <= (float) $p['min_stock_level']) $stockClass = 'badge-soft-warning';
-                $expBadge = '';
-                if (!empty($p['expiration_date'])) {
-                    if ($p['expiration_date'] < date('Y-m-d')) $expBadge = 'badge-soft-danger';
-                    elseif ($p['expiration_date'] <= date('Y-m-d', strtotime('+' . $nearDays . ' days'))) $expBadge = 'badge-soft-warning';
-                }
-                ?>
+                <?php $stockStatus = product_stock_status($p['stock_quantity'], $p['min_stock_level']); ?>
                 <tr>
                     <td>
                         <div class="d-flex align-items-center gap-2">
@@ -124,8 +106,12 @@ require __DIR__ . '/../../includes/header.php';
                     </td>
                     <td><?= e((string) $p['category_name']) ?></td>
                     <td><?= e(money($p['price'])) ?> / <?= e($p['unit']) ?></td>
-                    <td><span class="badge <?= $stockClass ?>"><?= e($p['stock_quantity']) ?></span></td>
-                    <td><span class="<?= $expBadge ? 'badge ' . $expBadge : '' ?>"><?= e((string) $p['expiration_date']) ?></span></td>
+                    <td>
+                        <span class="status-chip status-<?= e($stockStatus['level']) ?>">
+                            <i class="bi <?= e($stockStatus['icon']) ?>" aria-hidden="true"></i>
+                            <?= e($stockStatus['label']) ?> · <?= e($p['stock_quantity']) ?> <?= e($p['unit']) ?>
+                        </span>
+                    </td>
                     <td><?= e($p['status']) ?></td>
                     <td class="text-nowrap">
                         <a class="btn btn-sm btn-outline-success" href="<?= e(base_url('modules/inventory/stock.php?id=' . $p['id'])) ?>"><?= e(__('Add Stock')) ?></a>

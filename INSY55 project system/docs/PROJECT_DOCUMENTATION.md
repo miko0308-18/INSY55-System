@@ -30,10 +30,10 @@ The system provides inventory management, sales recording with stock control, da
 
 ### 3.3 Inventory (`modules/inventory/`)
 - **List/Search:** view products with filters/search.
-- **Add/Edit product:** name, category/meat type, description, price, unit, stock, min stock (default 10), expiration, image placeholder, barcode/supplier (optional), status.
+- **Add/Edit product:** name, category/meat type, description, price, unit, stock, min stock (default 10), image placeholder, barcode/supplier (optional), status.
 - **Add stock:** creates stock movement and updates quantity.
 - **Archive/Restore/Delete:** product status management (Admin-guarded actions where applicable).
-- **Alerts:** low stock, out of stock, near-expiry, expired tracked and surfaced via dashboard/reports/notifications.
+- **Alerts:** low-stock and out-of-stock products are surfaced via dashboard, reports, and notifications.
 
 ### 3.4 Sales (`modules/sales/`)
 - **Record sale:** select products, enter quantities, customer (optional), discount/VAT, payment method (Cash/GCash), amount paid.
@@ -47,12 +47,12 @@ The system provides inventory management, sales recording with stock control, da
 ### 3.5 Notifications (`modules/notifications/`)
 - **Primary system:** in-app, role-specific notifications.
 - **Optional email:** placeholder/disabled by default in config (`email_notifications_enabled`).
-- **Events:** low stock, out of stock, near-expiry, expired, new sale, sale edited/voided/deleted, user/account actions, backup/restore, important activities.
+- **Events:** low stock, out of stock, new sale, sale edited/voided/deleted, user/account actions, backup/restore, important activities.
 - **Actions:** receive/open alert, mark read, mark all read, clear, clear read, filter unread/read/all, view history.
 
 ### 3.6 Reports (`modules/reports/`, Admin)
 - **Sales report:** date range, summary totals/transactions, products sold/qty, sales by product and staff, daily/weekly/monthly trends, optional chart, printable layout. No payment-method filtering.
-- **Inventory report:** current inventory, stock levels, low/out/near-expiry/expired, stock movement history, categories, archived/inactive items, printable layout.
+- **Inventory report:** current inventory, stock levels, low/out-of-stock alerts, stock movement history, categories, archived/inactive items, printable layout.
 - **Outputs:** on-screen, browser Print → Save as PDF, CSV download, Excel-friendly download.
 
 ### 3.7 Analytics (`modules/analytics/`, Admin)
@@ -80,7 +80,7 @@ Database: `come_n_meatshop_db` (import `database/come_n_meatshop_db_schema.sql`)
 | `roles` | Role definitions (Admin/Owner, Staff) |
 | `users` | User accounts, role linkage, profile/status fields, password hashes |
 | `product_categories` | Product/meat categories |
-| `products` | Product catalog, pricing, stock, min stock, expiry, status, placeholders |
+| `products` | Product catalog, pricing, stock, min stock, status, placeholders |
 | `stock_movements` | Stock in/out adjustments, references (sale, restore, manual), audit trail |
 | `sales` | Sale header: receipt, cashier, customer, totals, payment, status, timestamps |
 | `sale_items` | Line items with product snapshots, qty, price, subtotal |

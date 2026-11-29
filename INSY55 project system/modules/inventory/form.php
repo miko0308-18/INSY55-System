@@ -19,7 +19,6 @@ $product = [
     'unit' => 'kg',
     'stock_quantity' => '0',
     'min_stock_level' => (string) DEFAULT_MIN_STOCK_LEVEL,
-    'expiration_date' => '',
     'barcode' => '',
     'supplier' => '',
     'status' => 'Active',
@@ -48,7 +47,6 @@ if (request_method() === 'POST') {
         'unit' => (string) post('unit', 'kg'),
         'stock_quantity' => (float) post('stock_quantity', 0),
         'min_stock_level' => (float) post('min_stock_level', DEFAULT_MIN_STOCK_LEVEL),
-        'expiration_date' => trim((string) post('expiration_date')) ?: null,
         'barcode' => trim((string) post('barcode')) ?: null,
         'supplier' => trim((string) post('supplier')) ?: null,
         'status' => (string) post('status', 'Active'),
@@ -79,20 +77,20 @@ if (request_method() === 'POST') {
 
     if (!$errors) {
         if ($isEdit) {
-            $sql = 'UPDATE products SET category_id=?, name=?, meat_type=?, description=?, price=?, unit=?, min_stock_level=?, expiration_date=?, image_path=?, barcode=?, supplier=?, status=?, updated_by=?, updated_at=NOW() WHERE id=?';
+            $sql = 'UPDATE products SET category_id=?, name=?, meat_type=?, description=?, price=?, unit=?, min_stock_level=?, image_path=?, barcode=?, supplier=?, status=?, updated_by=?, updated_at=NOW() WHERE id=?';
             $pdo->prepare($sql)->execute([
                 $data['category_id'], $data['name'], $data['meat_type'] ?: null, $data['description'] ?: null,
-                $data['price'], $data['unit'], $data['min_stock_level'], $data['expiration_date'],
+                $data['price'], $data['unit'], $data['min_stock_level'],
                 $imagePath, $data['barcode'], $data['supplier'], $data['status'], current_user()['id'], $id,
             ]);
             log_activity('product_update', 'inventory', 'Updated product', 'product', $id, null, $data);
             flash('success', 'Product updated.');
         } else {
-            $sql = 'INSERT INTO products (category_id, name, meat_type, description, price, unit, stock_quantity, min_stock_level, expiration_date, image_path, barcode, supplier, status, created_by, updated_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+            $sql = 'INSERT INTO products (category_id, name, meat_type, description, price, unit, stock_quantity, min_stock_level, image_path, barcode, supplier, status, created_by, updated_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
             $pdo->prepare($sql)->execute([
                 $data['category_id'], $data['name'], $data['meat_type'] ?: null, $data['description'] ?: null,
-                $data['price'], $data['unit'], $data['stock_quantity'], $data['min_stock_level'], $data['expiration_date'],
+                $data['price'], $data['unit'], $data['stock_quantity'], $data['min_stock_level'],
                 $imagePath, $data['barcode'], $data['supplier'], $data['status'], current_user()['id'], current_user()['id'],
             ]);
             $newId = (int) $pdo->lastInsertId();
@@ -170,10 +168,6 @@ require __DIR__ . '/../../includes/header.php';
                 <div class="col-md-3">
                     <label class="form-label">Min stock level</label>
                     <input type="number" step="0.001" min="0" name="min_stock_level" class="form-control" value="<?= e((string) $product['min_stock_level']) ?>">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Expiration date</label>
-                    <input type="date" name="expiration_date" class="form-control" value="<?= e((string) $product['expiration_date']) ?>">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Barcode (optional)</label>

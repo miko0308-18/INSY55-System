@@ -7,7 +7,6 @@ declare(strict_types=1);
  */
 return [
     'name' => "Come N' Meatshop",
-    'tagline' => 'Web-Based Inventory Management System',
     'timezone' => 'Asia/Manila',
     'base_path' => str_replace('\\', '/', dirname(__DIR__)),
     'base_url' => '/clone/INSY55-System/INSY55%20project%20system/',
@@ -17,7 +16,6 @@ return [
     'currency_code' => 'PHP',
     'default_vat_percent' => 12.00,
     'default_min_stock' => 10,
-    'near_expiry_days' => 3,
     'email_notifications_enabled' => false, // optional; easy to disable/remove
     'business' => [
         'name' => "Come N' Meatshop",

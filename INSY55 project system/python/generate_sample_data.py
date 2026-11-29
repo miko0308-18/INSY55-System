@@ -32,7 +32,6 @@ def main() -> int:
     args = parser.parse_args()
 
     random.seed(42)
-    today = dt.date.today()
 
     categories = [
         (1, "Beef", "Beef cuts and products"),
@@ -41,12 +40,12 @@ def main() -> int:
         (4, "Processed", "Processed meat products"),
     ]
     products = [
-        (1, "Beef Ribeye Steak", 1, "Beef", "Premium ribeye steak cut [Placeholder].", 520.00, "kg", 18.5, 10, today + dt.timedelta(days=5), "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
-        (2, "Pork Belly Slab", 2, "Pork", "Fresh pork belly slab [Placeholder].", 340.00, "kg", 9.0, 10, today + dt.timedelta(days=2), "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
-        (3, "Whole Chicken", 3, "Chicken", "Dressed whole chicken [Placeholder].", 210.00, "piece", 25.0, 10, today + dt.timedelta(days=4), "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
-        (4, "Chicken Breast Fillet", 3, "Chicken", "Skinless chicken breast fillet [Placeholder].", 280.00, "kg", 6.0, 10, today - dt.timedelta(days=1), "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
-        (5, "Ground Beef", 1, "Beef", "Fresh ground beef [Placeholder].", 360.00, "kg", 0.0, 10, today + dt.timedelta(days=1), "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
-        (6, "Pork Tocino Pack", 4, "Processed", "Sweet cured pork tocino pack [Placeholder].", 165.00, "pack", 30.0, 10, today + dt.timedelta(days=20), "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
+        (1, "Beef Ribeye Steak", 1, "Beef", "Premium ribeye steak cut [Placeholder].", 520.00, "kg", 18.5, 10, "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
+        (2, "Pork Belly Slab", 2, "Pork", "Fresh pork belly slab [Placeholder].", 340.00, "kg", 9.0, 10, "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
+        (3, "Whole Chicken", 3, "Chicken", "Dressed whole chicken [Placeholder].", 210.00, "piece", 25.0, 10, "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
+        (4, "Chicken Breast Fillet", 3, "Chicken", "Skinless chicken breast fillet [Placeholder].", 280.00, "kg", 6.0, 10, "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
+        (5, "Ground Beef", 1, "Beef", "Fresh ground beef [Placeholder].", 360.00, "kg", 0.0, 10, "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
+        (6, "Pork Tocino Pack", 4, "Processed", "Sweet cured pork tocino pack [Placeholder].", 165.00, "pack", 30.0, 10, "assets/images/placeholders/product-placeholder.svg", None, "[Supplier Placeholder]", "Active"),
     ]
 
     users = [
@@ -65,11 +64,11 @@ def main() -> int:
     out.append(",\n".join([f"({c[0]},{esc(c[1])},{esc(c[2])},'Active',1,1)" for c in categories]) + ";")
     out.append("")
 
-    out.append("INSERT INTO products (id, name, category_id, meat_type, description, price, unit, stock_quantity, min_stock_level, expiration_date, image_path, barcode, supplier, status, created_by, updated_by) VALUES")
+    out.append("INSERT INTO products (id, name, category_id, meat_type, description, price, unit, stock_quantity, min_stock_level, image_path, barcode, supplier, status, created_by, updated_by) VALUES")
     prod_rows = []
     for p in products:
         prod_rows.append(
-            f"({p[0]},{esc(p[1])},{p[2]},{esc(p[3])},{esc(p[4])},{p[5]},{esc(p[6])},{p[7]},{p[8]},{esc(p[9].isoformat())},{esc(p[10])},{esc(p[11])},{esc(p[12])},{esc(p[13])},1,1)"
+            f"({p[0]},{esc(p[1])},{p[2]},{esc(p[3])},{esc(p[4])},{p[5]},{esc(p[6])},{p[7]},{p[8]},{esc(p[9])},{esc(p[10])},{esc(p[11])},{esc(p[12])},1,1)"
         )
     out.append(",\n".join(prod_rows) + ";")
     out.append("")

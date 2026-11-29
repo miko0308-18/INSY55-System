@@ -8,6 +8,18 @@
   --cnm-border: #e4e4e7;
   --cnm-surface: #fafafa;
   --cnm-panel: #ffffff;
+  --cnm-critical: #b42318;
+  --cnm-critical-soft: #fef3f2;
+  --cnm-critical-border: #fecdca;
+  --cnm-warning: #854d0e;
+  --cnm-warning-soft: #fffaeb;
+  --cnm-warning-border: #fedf89;
+  --cnm-healthy: #166534;
+  --cnm-healthy-soft: #f0fdf4;
+  --cnm-healthy-border: #bbf7d0;
+  --cnm-info: #1e40af;
+  --cnm-info-soft: #eff6ff;
+  --cnm-info-border: #bfdbfe;
   --cnm-sidebar-width: 240px;
   --cnm-header-height: 56px;
   --cnm-radius: 0.5rem;
@@ -65,11 +77,6 @@ a:hover { color: var(--cnm-primary-dark); }
   color: var(--cnm-ink);
   line-height: 1.1;
 }
-.brand-lockup .brand-sub {
-  font-size: 0.7rem;
-  color: var(--cnm-muted);
-}
-
 .admin-sidebar {
   position: fixed;
   top: var(--cnm-header-height);
@@ -177,10 +184,164 @@ a:hover { color: var(--cnm-primary-dark); }
   color: var(--cnm-muted);
   background: #f4f4f5;
 }
-.badge-soft-warning { background: #fff7ed; color: #c2410c; }
-.badge-soft-danger { background: #fef2f2; color: #dc2626; }
-.badge-soft-success { background: #f0fdf4; color: #16a34a; }
-.badge-soft-info { background: #ecfeff; color: #0891b2; }
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.status-chip.status-critical,
+.badge-soft-danger {
+  border-color: var(--cnm-critical-border);
+  background: var(--cnm-critical-soft);
+  color: var(--cnm-critical);
+}
+
+.status-chip.status-warning,
+.badge-soft-warning {
+  border-color: var(--cnm-warning-border);
+  background: var(--cnm-warning-soft);
+  color: var(--cnm-warning);
+}
+
+.status-chip.status-healthy,
+.badge-soft-success {
+  border-color: var(--cnm-healthy-border);
+  background: var(--cnm-healthy-soft);
+  color: var(--cnm-healthy);
+}
+
+.status-chip.status-info,
+.badge-soft-info {
+  border-color: var(--cnm-info-border);
+  background: var(--cnm-info-soft);
+  color: var(--cnm-info);
+}
+
+.status-summary {
+  border-left-width: 4px;
+}
+
+.status-summary.status-critical {
+  border-left-color: var(--cnm-critical);
+  background: var(--cnm-critical-soft);
+}
+
+.status-summary.status-warning {
+  border-left-color: var(--cnm-warning);
+  background: var(--cnm-warning-soft);
+}
+
+.status-summary.status-healthy {
+  border-left-color: var(--cnm-healthy);
+  background: var(--cnm-healthy-soft);
+}
+
+.status-icon-box.status-critical {
+  border: 1px solid var(--cnm-critical-border);
+  background: var(--cnm-critical-soft);
+  color: var(--cnm-critical);
+}
+
+.status-icon-box.status-warning {
+  border: 1px solid var(--cnm-warning-border);
+  background: var(--cnm-warning-soft);
+  color: var(--cnm-warning);
+}
+
+.status-icon-box.status-healthy {
+  border: 1px solid var(--cnm-healthy-border);
+  background: var(--cnm-healthy-soft);
+  color: var(--cnm-healthy);
+}
+
+.status-mark.status-critical { color: var(--cnm-critical); }
+.status-mark.status-warning { color: var(--cnm-warning); }
+.status-mark.status-healthy { color: var(--cnm-healthy); }
+
+.stock-alert-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.stock-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--cnm-border);
+  border-left-width: 4px;
+  border-radius: var(--cnm-radius);
+}
+
+.stock-status-row.status-critical {
+  border-color: var(--cnm-critical-border);
+  border-left-color: var(--cnm-critical);
+  background: var(--cnm-critical-soft);
+}
+
+.stock-status-row.status-warning {
+  border-color: var(--cnm-warning-border);
+  border-left-color: var(--cnm-warning);
+  background: var(--cnm-warning-soft);
+}
+
+.stock-status-row.status-healthy {
+  border-color: var(--cnm-healthy-border);
+  border-left-color: var(--cnm-healthy);
+  background: var(--cnm-healthy-soft);
+}
+
+.stock-status-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.stock-product-details {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.stock-product-details strong {
+  overflow-wrap: anywhere;
+}
+
+.stock-minimum {
+  font-size: 0.8rem;
+}
+
+.dashboard-alert-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+}
+
+.notification-item {
+  border-left: 3px solid transparent !important;
+}
+
+.notification-item.status-critical { border-left-color: var(--cnm-critical) !important; }
+.notification-item.status-warning { border-left-color: var(--cnm-warning) !important; }
+.notification-item.status-healthy { border-left-color: var(--cnm-healthy) !important; }
+.notification-item.status-info { border-left-color: var(--cnm-info) !important; }
+
+.notification-unread {
+  background: #f8fafc;
+}
 
 .auth-layout {
   min-height: 100vh;
@@ -227,6 +388,65 @@ a:hover { color: var(--cnm-primary-dark); }
   .sidebar-backdrop.show { display: block; }
   .auth-layout { grid-template-columns: 1fr; }
   .auth-aside { min-height: 180px; }
+}
+
+@media (max-width: 575.98px) {
+  .admin-header {
+    gap: 0.4rem;
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+  }
+  .brand-lockup {
+    min-width: 0;
+    flex: 0 1 auto;
+    gap: 0.4rem;
+  }
+  .brand-lockup img {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+  }
+  .brand-lockup > div {
+    min-width: 0;
+  }
+  .brand-lockup .brand-name {
+    overflow: hidden;
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .admin-header > .ms-auto {
+    min-width: 0;
+    gap: 0.35rem !important;
+  }
+  .admin-header > .ms-auto form .form-select {
+    max-width: 88px;
+    padding-right: 1.5rem;
+    padding-left: 0.45rem;
+  }
+  .admin-header > .ms-auto .dropdown-toggle {
+    width: 38px;
+    min-width: 38px;
+    overflow: hidden;
+    padding: 0.25rem;
+    font-size: 0;
+  }
+  .admin-header > .ms-auto .dropdown-toggle img {
+    margin-right: 0 !important;
+  }
+  .stock-status-row {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand-lockup > div {
+    display: none;
+  }
+  .dashboard-stats > .col-6 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
 }
 
 @media print {

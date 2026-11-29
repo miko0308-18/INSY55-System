@@ -42,7 +42,7 @@ See [SETUP_INSTRUCTIONS.md](SETUP_INSTRUCTIONS.md) for details, Python setup, an
 ## Key modules
 - **Auth**: login/logout, session-based auth, role-based access control
 - **Dashboard**: sales/inventory/low-stock summaries (Admin & Staff)
-- **Inventory**: products, categories, stock movements, low/near-expiry/expired alerts, archive/restore/delete (Admin actions guarded)
+- **Inventory**: products, categories, stock movements, low-stock and out-of-stock alerts, archive/restore/delete (Admin actions guarded)
 - **Sales**: record sale with review-before-save, stock deduction, receipt/print, sales history, edit corrections (Staff own sales / Admin), Admin void/delete with stock restoration
 - **Notifications**: in-app role-specific alerts (receive/open/read/clear/filter/history); optional email structure disabled by default
 - **Reports** (Admin): sales & inventory reports on-screen, print (Save as PDF via browser), CSV/Excel downloads
@@ -54,7 +54,7 @@ See [SETUP_INSTRUCTIONS.md](SETUP_INSTRUCTIONS.md) for details, Python setup, an
 ## Python scripts (`python/`)
 - `generate_sample_data.py` – generates realistic sample SQL data (placeholders)
 - `generate_sales_report.py` – sales report from MySQL (CSV/Excel/HTML print-to-PDF), date-range filtering
-- `generate_inventory_report.py` – inventory report (low/out/near-expiry/expired, movements)
+- `generate_inventory_report.py` – inventory report (low/out-of-stock alerts and movements)
 - `backup_validator.py` – validates SQL backup before restore
 - `requirements.txt` – dependencies
 

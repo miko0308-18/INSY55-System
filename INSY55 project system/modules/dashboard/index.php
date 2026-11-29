@@ -5,7 +5,6 @@ require_once __DIR__ . '/../../includes/auth_check.php';
 
 $pageTitle = page_title(__('Dashboard'));
 $pdo = db();
-$nearDays = (int) app_config('near_expiry_days');
 
 try {
     check_inventory_alerts();
@@ -33,21 +32,20 @@ $inventory = $pdo->query(
      FROM products"
 )->fetch();
 
-$nearExpiry = $pdo->prepare(
-    "SELECT COUNT(*) FROM products
-     WHERE status='Active' AND expiration_date IS NOT NULL
-       AND expiration_date >= CURDATE()
-       AND expiration_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY)"
-);
-$nearExpiry->execute([$nearDays]);
-$nearExpiryCount = (int) $nearExpiry->fetchColumn();
-
 $lowItems = $pdo->query(
     "SELECT id, name, stock_quantity, min_stock_level, unit
      FROM products
      WHERE status='Active' AND stock_quantity <= min_stock_level
      ORDER BY stock_quantity ASC LIMIT 8"
 )->fetchAll();
+
+$outOfStockCount = (int) $inventory['out_count'];
+$lowStockCount = (int) $inventory['low_count'];
+$dashboardStockStatus = $outOfStockCount > 0
+    ? ['level' => 'critical', 'icon' => 'bi-exclamation-triangle-fill']
+    : ($lowStockCount > 0
+        ? ['level' => 'warning', 'icon' => 'bi-exclamation-circle-fill']
+        : ['level' => 'healthy', 'icon' => 'bi-check-circle-fill']);
 
 $recentSales = $pdo->query(
     "SELECT s.receipt_number, s.sale_datetime, s.total_amount, s.status, u.full_name
@@ -61,12 +59,12 @@ require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
     <div>
-        <h1><?= e(__('Dashboard')) ?></h1>
-        <p class="subtitle"><?= e(__('Welcome back')) ?>, <?= e(current_user()['full_name']) ?> (<?= e(current_user()['role_name']) ?>)</p>
+        <h1><?= e(__('Welcome back')) ?>, <?= e(current_user()['full_name']) ?></h1>
+        <p class="subtitle"><?= e(__("Here's today's store overview.")) ?></p>
     </div>
 </div>
 
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 dashboard-stats">
     <div class="col-6 col-lg-3">
         <div class="stats-card d-flex justify-content-between align-items-start">
             <div>
@@ -98,13 +96,20 @@ require __DIR__ . '/../../includes/header.php';
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="stats-card d-flex justify-content-between align-items-start">
+        <div class="stats-card status-summary status-<?= e($dashboardStockStatus['level']) ?> d-flex justify-content-between align-items-start">
             <div>
                 <div class="label"><?= e(__('Low Stock Items')) ?></div>
-                <div class="value"><?= (int) $inventory['low_count'] ?></div>
-                <div class="small text-muted"><?= e(__('Out of Stock')) ?>: <?= (int) $inventory['out_count'] ?> · <?= e(__('Near Expiry')) ?>: <?= $nearExpiryCount ?></div>
+                <div class="value"><?= $lowStockCount ?></div>
+                <div class="dashboard-alert-counts">
+                    <span class="status-chip <?= $outOfStockCount > 0 ? 'status-critical' : 'status-info' ?>">
+                        <i class="bi <?= $outOfStockCount > 0 ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill' ?>" aria-hidden="true"></i>
+                        <?= e(__('Out of Stock')) ?>: <?= $outOfStockCount ?>
+                    </span>
+                </div>
             </div>
-            <div class="icon-box"><i class="bi bi-exclamation-triangle"></i></div>
+            <div class="icon-box status-icon-box status-<?= e($dashboardStockStatus['level']) ?>">
+                <i class="bi <?= e($dashboardStockStatus['icon']) ?>" aria-hidden="true"></i>
+            </div>
         </div>
     </div>
 </div>
@@ -114,21 +119,25 @@ require __DIR__ . '/../../includes/header.php';
         <div class="card">
             <div class="card-body">
                 <h2 class="h6 mb-3"><?= e(__('Low Stock Items')) ?></h2>
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover align-middle mb-0">
-                        <thead><tr><th>Product</th><th>Stock</th><th>Min</th></tr></thead>
-                        <tbody>
-                        <?php if (!$lowItems): ?>
-                            <tr><td colspan="3" class="text-muted"><?= e(__('No records found.')) ?></td></tr>
-                        <?php else: foreach ($lowItems as $item): ?>
-                            <tr>
-                                <td><?= e($item['name']) ?></td>
-                                <td><span class="badge badge-soft-warning"><?= e($item['stock_quantity'] . ' ' . $item['unit']) ?></span></td>
-                                <td><?= e($item['min_stock_level']) ?></td>
-                            </tr>
-                        <?php endforeach; endif; ?>
-                        </tbody>
-                    </table>
+                <div class="stock-alert-list" role="list" aria-label="<?= e(__('Low Stock Items')) ?>">
+                    <?php if (!$lowItems): ?>
+                        <div class="text-muted py-2"><?= e(__('No records found.')) ?></div>
+                    <?php else: foreach ($lowItems as $item): ?>
+                        <?php $stockStatus = product_stock_status($item['stock_quantity'], $item['min_stock_level']); ?>
+                        <div class="stock-status-row status-<?= e($stockStatus['level']) ?>" role="listitem">
+                            <div class="stock-status-main">
+                                <span class="status-chip status-<?= e($stockStatus['level']) ?>">
+                                    <i class="bi <?= e($stockStatus['icon']) ?>" aria-hidden="true"></i>
+                                    <?= e($stockStatus['label']) ?>
+                                </span>
+                                <div class="stock-product-details">
+                                    <strong><?= e($item['name']) ?></strong>
+                                    <span class="text-muted"><?= e($item['stock_quantity'] . ' ' . $item['unit']) ?> <?= e(__('remaining')) ?></span>
+                                </div>
+                            </div>
+                            <div class="stock-minimum text-muted"><?= e(__('Minimum')) ?>: <?= e($item['min_stock_level'] . ' ' . $item['unit']) ?></div>
+                        </div>
+                    <?php endforeach; endif; ?>
                 </div>
             </div>
         </div>

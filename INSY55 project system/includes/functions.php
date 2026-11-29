@@ -44,6 +44,34 @@ function money($amount): string
     return app_config('currency_symbol') . number_format((float) $amount, 2);
 }
 
+function product_stock_status(float|int|string $stockQuantity, float|int|string $minimumStockLevel): array
+{
+    $stockQuantity = (float) $stockQuantity;
+    $minimumStockLevel = (float) $minimumStockLevel;
+
+    if ($stockQuantity <= 0) {
+        return [
+            'level' => 'critical',
+            'label' => __('Out of Stock'),
+            'icon' => 'bi-exclamation-triangle-fill',
+        ];
+    }
+
+    if ($stockQuantity <= $minimumStockLevel) {
+        return [
+            'level' => 'warning',
+            'label' => __('Low'),
+            'icon' => 'bi-exclamation-circle-fill',
+        ];
+    }
+
+    return [
+        'level' => 'healthy',
+        'label' => __('Healthy'),
+        'icon' => 'bi-check-circle-fill',
+    ];
+}
+
 function current_user(): ?array
 {
     return $_SESSION['user'] ?? null;

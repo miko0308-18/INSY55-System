@@ -21,6 +21,8 @@ If you use a Laragon virtual host/pretty URL (e.g. `http://cursor-project-system
    - **Option B:** Run schema first, then generate sample data via Python: `python python/generate_sample_data.py --output database/come_n_meatshop_db_sample_data_generated.sql` and import it.
 4. Confirm tables exist (users, roles, products, sales, notifications, backups, etc.).
 
+For this version, create a fresh database and import the updated schema and sample data; do not reuse the previous database.
+
 ### Database configuration (PHP)
 Edit `config/database.php` if your MySQL credentials differ (Laragon defaults usually match):
 - `host` (default `127.0.0.1`)
@@ -74,7 +76,7 @@ Python scripts connect to the **same MySQL database** used by PHP.
 - **Inventory report:**
   ```bash
   python generate_inventory_report.py --format csv --output inventory_report.csv
-  python generate_inventory_report.py --near-expiry-days 3 --format html --output inventory_report.html
+  python generate_inventory_report.py --format html --output inventory_report.html
   ```
 - **Backup validator (before restore):**
   ```bash

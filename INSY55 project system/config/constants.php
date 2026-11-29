@@ -28,8 +28,6 @@ const PRODUCT_UNITS = ['kg', 'piece', 'pack', 'tray'];
 const NOTIFICATION_TYPES = [
     'low_stock',
     'out_of_stock',
-    'near_expiry',
-    'expired_product',
     'sale_recorded',
     'sale_edited',
     'sale_voided',

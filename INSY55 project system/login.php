@@ -51,7 +51,7 @@ if (request_method() === 'POST') {
             $upd->execute([(int) $user['id']]);
 
             log_activity('login', 'auth', 'User logged in', 'user', $user['id']);
-            flash('success', __('Welcome back') . ', ' . $user['full_name'] . '!');
+            flash('success', __('Signed in successfully.'));
             redirect('modules/dashboard/index.php');
         }
     }

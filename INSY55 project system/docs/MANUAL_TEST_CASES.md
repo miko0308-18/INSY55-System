@@ -15,11 +15,11 @@ Default demo accounts (from sample data): Admin `admin` / `Admin@123`, Staff `st
 | ID | Test case | Steps | Expected result |
 |----|-----------|-------|-----------------|
 | TC-05 | Add product | Login (Admin or authorized user), Inventory → Add Product, fill required fields, save | Product created with correct details/defaults (min stock editable, status active) and appears in list |
-| TC-06 | Edit product | Open existing product, modify details (price/stock/min/expiry etc.), save | Changes persisted and reflected in inventory views |
+| TC-06 | Edit product | Open existing product, modify details (price/stock/min etc.), save | Changes persisted and reflected in inventory views |
 | TC-07 | Add stock | Select product → Add Stock, enter quantity/movement details, submit | Stock quantity increases; stock movement recorded |
 | TC-08 | Search product | Use inventory search/filter | Matching products shown; non-matching hidden |
 | TC-09 | Low-stock alert | Set product stock at/below min level (or add stock down via sale) | Low-stock indicator/notification generated for relevant roles; visible in dashboard/notifications |
-| TC-10 | Expired-product alert | Set product expiration date in the past (active product) | Expired/near-expiry alert shown appropriately (admin-focused for expired where configured) |
+| TC-10 | Out-of-stock alert | Set an active product's stock to zero | Out-of-stock indicator/notification is generated and visible in dashboard/notifications |
 
 ## Sales
 | ID | Test case | Steps | Expected result |
@@ -37,7 +37,7 @@ Default demo accounts (from sample data): Admin `admin` / `Admin@123`, Staff `st
 | ID | Test case | Steps | Expected result |
 |----|-----------|-------|-----------------|
 | TC-19 | Generate sales report | Admin → Reports → Sales, select date range/grouping, generate | On-screen summary, by product/staff, trends shown; print/Save-as-PDF works; CSV/Excel downloads generated (no payment-method filter) |
-| TC-20 | Generate inventory report | Admin → Reports → Inventory, generate/download | Current inventory, low/out/near-expiry/expired, movements, categories, archived items shown; print/Save-as-PDF and CSV/Excel downloads work |
+| TC-20 | Generate inventory report | Admin → Reports → Inventory, generate/download | Current inventory, low/out-of-stock alerts, movements, categories, archived items shown; print/Save-as-PDF and CSV/Excel downloads work |
 
 ## Users (Admin)
 | ID | Test case | Steps | Expected result |

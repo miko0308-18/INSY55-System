@@ -101,7 +101,6 @@ CREATE TABLE `products` (
   `unit` VARCHAR(30) NOT NULL DEFAULT 'kg',
   `stock_quantity` DECIMAL(12,3) NOT NULL DEFAULT 0.000,
   `min_stock_level` DECIMAL(12,3) NOT NULL DEFAULT 10.000,
-  `expiration_date` DATE NULL,
   `image_path` VARCHAR(255) NULL,
   `barcode` VARCHAR(100) NULL,
   `supplier` VARCHAR(150) NULL,
@@ -117,7 +116,6 @@ CREATE TABLE `products` (
   KEY `idx_products_category_status` (`category_id`, `status`),
   KEY `idx_products_name` (`name`),
   KEY `idx_products_status` (`status`),
-  KEY `idx_products_expiration` (`expiration_date`),
   KEY `idx_products_stock` (`stock_quantity`),
   CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `product_categories` (`id`)
     ON UPDATE CASCADE ON DELETE SET NULL,
