@@ -94,7 +94,7 @@ body.login-page {
 .input-field {
   width: 100%;
   height: 50px;
-  padding: 0 44px 0 14px;
+  padding: 0 54px 0 14px;
   border: 1px solid var(--color-border);
   border-radius: 6px;
   outline: none;
@@ -134,10 +134,10 @@ body.login-page {
 .eye-icon {
   position: absolute;
   top: 50%;
-  right: 12px;
+  right: 6px;
   display: grid;
-  width: 30px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   place-items: center;
   padding: 0;
   transform: translateY(-50%);
@@ -161,8 +161,8 @@ body.login-page {
 
 .eye-icon img {
   display: block;
-  width: 7px;
-  height: 7px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
 }
 

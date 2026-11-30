@@ -35,7 +35,7 @@ if (request_method() === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e(__('Login')) ?> | <?= e(app_config('name')) ?></title>
-    <link href="<?= e(base_url('assets/css/login.css')) ?>" rel="stylesheet">
+    <link href="<?= e(base_url('assets/css/login.css') . '?v=' . filemtime(__DIR__ . '/../../assets/css/login.css')) ?>" rel="stylesheet">
 </head>
 <body class="login-page">
 <main class="container">
