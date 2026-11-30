@@ -53,6 +53,8 @@ return [
     'Mark as read' => 'Mark as read',
     'Clear' => 'Clear',
     'Language' => 'Language',
+    'Dark mode' => 'Dark mode',
+    'Light mode' => 'Light mode',
     'English' => 'English',
     'Filipino' => 'Filipino',
     'Invalid username or password.' => 'Invalid username or password.',

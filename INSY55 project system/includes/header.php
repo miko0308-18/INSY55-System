@@ -10,6 +10,19 @@ $pageTitle = $pageTitle ?? app_config('name');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($pageTitle) ?></title>
+    <script>
+        (function () {
+            try {
+                const savedTheme = localStorage.getItem('cnm-theme');
+                const theme = savedTheme === 'dark' ? 'dark' : 'light';
+                document.documentElement.dataset.theme = theme;
+                document.documentElement.dataset.bsTheme = theme;
+            } catch (_) {
+                document.documentElement.dataset.theme = 'light';
+                document.documentElement.dataset.bsTheme = 'light';
+            }
+        })();
+    </script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="<?= e(base_url('assets/css/app.css') . '?v=' . filemtime(__DIR__ . '/../assets/css/app.css')) ?>" rel="stylesheet">
@@ -34,6 +47,10 @@ $pageTitle = $pageTitle ?? app_config('name');
                     <option value="fil" <?= current_lang() === 'fil' ? 'selected' : '' ?>><?= e(__('Filipino')) ?></option>
                 </select>
             </form>
+            <button class="btn btn-sm btn-outline-secondary theme-toggle" type="button" id="themeToggle" data-dark-label="<?= e(__('Dark mode')) ?>" data-light-label="<?= e(__('Light mode')) ?>" aria-label="<?= e(__('Dark mode')) ?>" title="<?= e(__('Dark mode')) ?>" aria-pressed="false">
+                <i class="bi bi-moon-stars" aria-hidden="true"></i>
+                <span class="theme-toggle-label d-none d-lg-inline"><?= e(__('Dark mode')) ?></span>
+            </button>
             <a href="<?= e(base_url('modules/notifications/index.php')) ?>" class="btn btn-sm btn-outline-secondary position-relative" title="<?= e(__('Notifications')) ?>">
                 <i class="bi bi-bell"></i>
                 <?php if ($unread > 0): ?>

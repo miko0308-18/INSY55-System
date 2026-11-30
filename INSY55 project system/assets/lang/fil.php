@@ -53,6 +53,8 @@ return [
     'Mark as read' => 'Markahan bilang nabasa',
     'Clear' => 'Burahin ang abiso',
     'Language' => 'Wika',
+    'Dark mode' => 'Madilim na mode',
+    'Light mode' => 'Maliwanag na mode',
     'English' => 'English',
     'Filipino' => 'Filipino',
     'Invalid username or password.' => 'Maling username o password.',
