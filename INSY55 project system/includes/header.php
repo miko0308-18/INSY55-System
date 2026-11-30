@@ -33,12 +33,12 @@ $pageTitle = $pageTitle ?? app_config('name');
         <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" id="sidebarToggle" aria-label="Toggle sidebar">
             <i class="bi bi-list"></i>
         </button>
-        <div class="brand-lockup">
+        <a class="brand-lockup text-decoration-none" href="<?= e(base_url('modules/dashboard/index.php')) ?>" aria-label="<?= e(__('Dashboard')) ?>">
             <img src="<?= e(base_url(app_config('business.logo'))) ?>" alt="<?= e(app_config('business.name')) ?> logo">
             <div>
                 <div class="brand-name"><?= e(app_config('business.name')) ?></div>
             </div>
-        </div>
+        </a>
         <div class="ms-auto d-flex align-items-center gap-2">
             <form method="get" action="<?= e(base_url('modules/settings/set_language.php')) ?>" class="d-flex align-items-center gap-1">
                 <label class="small text-muted mb-0 d-none d-md-inline"><?= e(__('Language')) ?></label>

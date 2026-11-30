@@ -198,6 +198,10 @@ a:hover { color: var(--cnm-primary-dark); }
   gap: 0.6rem;
   min-width: 180px;
 }
+.brand-lockup:hover .brand-name,
+.brand-lockup:focus-visible .brand-name {
+  color: var(--cnm-primary);
+}
 .brand-lockup img { width: 32px; height: 32px; }
 .brand-lockup .brand-name {
   font-weight: 700;
