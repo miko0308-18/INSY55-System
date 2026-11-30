@@ -54,7 +54,7 @@ require __DIR__ . '/../../includes/header.php';
                 </select>
             </div>
             <div class="col-md-2">
-                <button class="btn btn-outline-secondary w-100" type="submit"><?= e(__('Search')) ?></button>
+                <button class="btn btn-outline-secondary btn-invert-hover w-100" type="submit"><?= e(__('Search')) ?></button>
             </div>
         </form>
     </div>
@@ -69,7 +69,7 @@ require __DIR__ . '/../../includes/header.php';
                 <th>Username</th>
                 <th>Email</th>
                 <th><?= e(__('Status')) ?></th>
-                <th><?= e(__('Actions')) ?></th>
+                <th class="text-center"><?= e(__('Actions')) ?></th>
             </tr>
             </thead>
             <tbody>
@@ -81,28 +81,28 @@ require __DIR__ . '/../../includes/header.php';
                     <td><?= e($u['username']) ?></td>
                     <td><?= e($u['email']) ?></td>
                     <td><span class="badge text-bg-light border"><?= e($u['status']) ?></span></td>
-                    <td class="text-nowrap">
-                        <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('modules/users/form.php?id=' . $u['id'])) ?>"><?= e(__('Edit')) ?></a>
+                    <td class="text-nowrap text-center">
+                        <a class="btn btn-sm btn-outline-primary btn-invert-hover" href="<?= e(base_url('modules/users/form.php?id=' . $u['id'])) ?>"><?= e(__('Edit')) ?></a>
                         <?php if ($u['status'] !== 'Archived'): ?>
                             <form class="d-inline" method="post" action="<?= e(base_url('modules/users/actions.php')) ?>">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="action" value="archive">
                                 <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                                <button class="btn btn-sm btn-outline-warning" data-confirm="Archive this staff account?"><?= e(__('Archive')) ?></button>
+                                <button class="btn btn-sm btn-outline-warning btn-invert-hover" data-confirm="Archive this staff account?"><?= e(__('Archive')) ?></button>
                             </form>
                         <?php else: ?>
                             <form class="d-inline" method="post" action="<?= e(base_url('modules/users/actions.php')) ?>">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="action" value="restore">
                                 <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                                <button class="btn btn-sm btn-outline-success"><?= e(__('Restore')) ?></button>
+                                <button class="btn btn-sm btn-outline-success btn-invert-hover"><?= e(__('Restore')) ?></button>
                             </form>
                         <?php endif; ?>
                         <form class="d-inline" method="post" action="<?= e(base_url('modules/users/actions.php')) ?>">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                            <button class="btn btn-sm btn-outline-danger" data-confirm="Permanently mark this staff as deleted?"><?= e(__('Delete')) ?></button>
+                            <button class="btn btn-sm btn-outline-danger btn-invert-hover" data-confirm="Permanently mark this staff as deleted?"><?= e(__('Delete')) ?></button>
                         </form>
                     </td>
                 </tr>

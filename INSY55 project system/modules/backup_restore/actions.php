@@ -82,6 +82,12 @@ try {
         @unlink($tempPath);
 
         $notes = ucfirst($mode) . ' restore executed (' . $result['executed'] . ' statements).';
+        $performedBy = current_user()['id'] ?? null;
+        if ($performedBy !== null) {
+            $userCheck = db()->prepare('SELECT id FROM users WHERE id = ?');
+            $userCheck->execute([$performedBy]);
+            if ($userCheck->fetchColumn() === false) $performedBy = null;
+        }
         db()->prepare(
             'INSERT INTO restore_logs (restore_type, source_file_name, selected_tables, validation_status, validation_message, safety_backup_id, status, notes, performed_by, started_at, completed_at)
              VALUES (?,?,?,?,?,?,?,?,?,NOW(),NOW())'
@@ -94,7 +100,7 @@ try {
             $result['safety_backup']['id'] ?? null,
             'completed',
             $notes,
-            current_user()['id'],
+            $performedBy,
         ]);
         $restoreId = (int) db()->lastInsertId();
         create_notification('restore_completed', 'Restore completed', $notes, 'success', 'Admin', 'backup_restore', 'restore', $restoreId);

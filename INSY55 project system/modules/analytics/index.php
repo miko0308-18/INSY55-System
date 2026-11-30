@@ -55,14 +55,14 @@ $topProductsStmt->execute([$from, $to]);
 $topProducts = $topProductsStmt->fetchAll();
 
 $topCategoriesStmt = db()->prepare(
-    "SELECT COALESCE(c.name, 'Uncategorized') AS category,
+    "SELECT c.name AS category,
             SUM(si.quantity) AS qty_sold, SUM(si.line_subtotal) AS sales_amount
      FROM sale_items si
      INNER JOIN sales s ON s.id = si.sale_id
-     LEFT JOIN products p ON p.id = si.product_id
-     LEFT JOIN product_categories c ON c.id = p.category_id
+     INNER JOIN products p ON p.id = si.product_id
+     INNER JOIN product_categories c ON c.id = p.category_id
      WHERE DATE(s.sale_datetime) BETWEEN ? AND ? AND s.status IN ('Completed','Edited')
-     GROUP BY category
+     GROUP BY c.id, c.name
      ORDER BY sales_amount DESC
      LIMIT 10"
 );
@@ -92,35 +92,36 @@ require __DIR__ . '/../../includes/header.php';
 <div class="page-header">
     <div>
         <h1><?= e(__('Analytics')) ?></h1>
-        <p class="subtitle">Descriptive analytics: trends, top products/categories, inventory value, and period comparison</p>
+        <p class="subtitle"><?= e(__('Descriptive analytics')) ?></p>
     </div>
 </div>
 
 <div class="card mb-3">
     <div class="card-body">
+        <h2 class="h6 mb-3"><?= e(__('Period Comparison')) ?></h2>
         <form method="get" class="row g-2 align-items-end">
             <div class="col-md-2">
-                <label class="form-label">From</label>
+                <label class="form-label"><?= e(__('Current from')) ?></label>
                 <input type="date" name="from" class="form-control" value="<?= e($from) ?>" required>
             </div>
             <div class="col-md-2">
-                <label class="form-label">To</label>
+                <label class="form-label"><?= e(__('Current to')) ?></label>
                 <input type="date" name="to" class="form-control" value="<?= e($to) ?>" required>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Compare from</label>
+                <label class="form-label"><?= e(__('Previous from')) ?></label>
                 <input type="date" name="compare_from" class="form-control" value="<?= e($compareFrom) ?>" required>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Compare to</label>
+                <label class="form-label"><?= e(__('Previous to')) ?></label>
                 <input type="date" name="compare_to" class="form-control" value="<?= e($compareTo) ?>" required>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Grouping</label>
+                <label class="form-label"><?= e(__('Grouping')) ?></label>
                 <select name="group" class="form-select">
-                    <option value="daily" <?= $group==='daily'?'selected':'' ?>>Daily</option>
-                    <option value="weekly" <?= $group==='weekly'?'selected':'' ?>>Weekly</option>
-                    <option value="monthly" <?= $group==='monthly'?'selected':'' ?>>Monthly</option>
+                    <option value="daily" <?= $group==='daily'?'selected':'' ?>><?= e(__('Daily')) ?></option>
+                    <option value="weekly" <?= $group==='weekly'?'selected':'' ?>><?= e(__('Weekly')) ?></option>
+                    <option value="monthly" <?= $group==='monthly'?'selected':'' ?>><?= e(__('Monthly')) ?></option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -131,10 +132,10 @@ require __DIR__ . '/../../includes/header.php';
 </div>
 
 <div class="row g-3 mb-3">
-    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Total Sales (current)</div><div class="h4 mb-0"><?= e(money($salesSummary['total_sales'])) ?></div><div class="small <?= $deltaSales>=0?'text-success':'text-danger' ?>">Δ <?= e(money($deltaSales)) ?> vs compare</div></div></div></div>
-    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Transactions (current)</div><div class="h4 mb-0"><?= (int)$salesSummary['transactions'] ?></div><div class="small <?= $deltaTx>=0?'text-success':'text-danger' ?>">Δ <?= $deltaTx ?> vs compare</div></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small"><?= e(__('Current Period Sales')) ?></div><div class="h4 mb-0"><?= e(money($salesSummary['total_sales'])) ?></div><div class="small <?= $deltaSales>=0?'text-success':'text-danger' ?>">Δ <?= e(money($deltaSales)) ?> <?= e(__('vs previous')) ?></div></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small"><?= e(__('Current Period Transactions')) ?></div><div class="h4 mb-0"><?= (int)$salesSummary['transactions'] ?></div><div class="small <?= $deltaTx>=0?'text-success':'text-danger' ?>">Δ <?= $deltaTx ?> <?= e(__('vs previous')) ?></div></div></div></div>
     <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Inventory Value</div><div class="h4 mb-0"><?= e(money($inventoryValue['total_value'] ?? 0)) ?></div><div class="small text-muted"><?= (int)($inventoryValue['active_products'] ?? 0) ?> active products</div></div></div></div>
-    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Compare Period Sales</div><div class="h4 mb-0"><?= e(money($prevSummary['total_sales'])) ?></div><div class="small text-muted"><?= (int)$prevSummary['transactions'] ?> transactions</div></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small"><?= e(__('Previous Period Sales')) ?></div><div class="h4 mb-0"><?= e(money($prevSummary['total_sales'])) ?></div><div class="small text-muted"><?= (int)$prevSummary['transactions'] ?> <?= e(__('Transactions')) ?></div></div></div></div>
 </div>
 
 <div class="row g-3 mb-3">
@@ -146,9 +147,10 @@ require __DIR__ . '/../../includes/header.php';
     </div>
     <div class="col-lg-4">
         <div class="card h-100"><div class="card-body">
-            <h2 class="h6">Period comparison</h2>
+            <h2 class="h6 mb-1"><?= e(__('Period Comparison')) ?></h2>
+            <p class="small text-muted mb-2"><?= e(__('Descriptive analytics')) ?></p>
             <canvas id="compareChart" height="180"></canvas>
-            <p class="small text-muted mt-2 mb-0">Current: <?= e($from) ?>–<?= e($to) ?><br>Compare: <?= e($compareFrom) ?>–<?= e($compareTo) ?></p>
+            <p class="small text-muted mt-2 mb-0">Current: <?= e($from) ?>–<?= e($to) ?><br>Previous: <?= e($compareFrom) ?>–<?= e($compareTo) ?></p>
         </div></div>
     </div>
 </div>
@@ -159,7 +161,7 @@ require __DIR__ . '/../../includes/header.php';
             <h2 class="h6">Top-selling meats/products</h2>
             <canvas id="topProductsChart" height="140"></canvas>
             <div class="table-responsive mt-2">
-                <table class="table table-sm mb-0"><thead><tr><th>Product</th><th>Type</th><th>Qty</th><th>Sales</th></tr></thead><tbody>
+                <table class="table table-sm table-hover mb-0"><thead><tr><th>Product</th><th>Type</th><th>Qty</th><th>Sales</th></tr></thead><tbody>
                 <?php foreach ($topProducts as $p): ?>
                     <tr><td><?= e($p['name']) ?></td><td><?= e((string)$p['meat_type']) ?></td><td><?= e((string)$p['qty_sold']) ?></td><td><?= e(money($p['sales_amount'])) ?></td></tr>
                 <?php endforeach; if(!$topProducts): ?><tr><td colspan="4" class="text-muted">No data.</td></tr><?php endif; ?>
@@ -172,7 +174,7 @@ require __DIR__ . '/../../includes/header.php';
             <h2 class="h6">Best-selling categories</h2>
             <canvas id="categoriesChart" height="140"></canvas>
             <div class="table-responsive mt-2">
-                <table class="table table-sm mb-0"><thead><tr><th>Category</th><th>Qty</th><th>Sales</th></tr></thead><tbody>
+                <table class="table table-sm table-hover mb-0"><thead><tr><th>Category</th><th>Qty</th><th>Sales</th></tr></thead><tbody>
                 <?php foreach ($topCategories as $c): ?>
                     <tr><td><?= e($c['category']) ?></td><td><?= e((string)$c['qty_sold']) ?></td><td><?= e(money($c['sales_amount'])) ?></td></tr>
                 <?php endforeach; if(!$topCategories): ?><tr><td colspan="3" class="text-muted">No data.</td></tr><?php endif; ?>
@@ -186,7 +188,7 @@ require __DIR__ . '/../../includes/header.php';
     <div class="card-body">
         <h2 class="h6">Low-stock products</h2>
         <div class="table-responsive">
-            <table class="table table-sm mb-0"><thead><tr><th>Product</th><th>Stock</th><th>Min</th><th>Unit</th></tr></thead><tbody>
+            <table class="table table-sm table-hover mb-0"><thead><tr><th>Product</th><th>Stock</th><th>Min</th><th>Unit</th></tr></thead><tbody>
             <?php foreach ($lowStock as $p): ?>
                 <tr><td><?= e($p['name']) ?></td><td><?= e((string)$p['stock_quantity']) ?></td><td><?= e((string)$p['min_stock_level']) ?></td><td><?= e($p['unit']) ?></td></tr>
             <?php endforeach; if(!$lowStock): ?><tr><td colspan="4" class="text-muted">No low-stock items.</td></tr><?php endif; ?>
@@ -219,8 +221,8 @@ require __DIR__ . '/../../includes/header.php';
         data: {
           labels: ['Total Sales'],
           datasets: [
-            { label: 'Current', data: [<?= (float)$salesSummary['total_sales'] ?>], backgroundColor: orange },
-            { label: 'Compare', data: [<?= (float)$prevSummary['total_sales'] ?>], backgroundColor: '#95a5a6' }
+            { label: <?= json_encode(__('Current')) ?>, data: [<?= (float)$salesSummary['total_sales'] ?>], backgroundColor: orange },
+            { label: <?= json_encode(__('Previous')) ?>, data: [<?= (float)$prevSummary['total_sales'] ?>], backgroundColor: '#95a5a6' }
           ]
         },
         options: { responsive: true }
@@ -234,7 +236,16 @@ require __DIR__ . '/../../includes/header.php';
           labels: <?= json_encode(array_column($topProducts, 'name')) ?>,
           datasets: [{ label: 'Qty sold', data: <?= json_encode(array_map('floatval', array_column($topProducts, 'qty_sold'))) ?>, backgroundColor: orange }]
         },
-        options: { indexAxis: 'y', responsive: true }
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          plugins: {
+            legend: {
+              onClick: null,
+              onHover: null
+            }
+          }
+        }
       });
     }
     const cat = document.getElementById('categoriesChart');
@@ -245,7 +256,27 @@ require __DIR__ . '/../../includes/header.php';
           labels: <?= json_encode(array_column($topCategories, 'category')) ?>,
           datasets: [{ data: <?= json_encode(array_map('floatval', array_column($topCategories, 'sales_amount'))) ?>, backgroundColor: ['#e67e22','#d35400','#f39c12','#95a5a6','#7f8c8d','#34495e','#e74c3c','#2ecc71','#3498db','#9b59b6'] }]
         },
-        options: { responsive: true }
+        options: {
+          responsive: true,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  const value = Number(context.parsed) || 0;
+                  const total = context.dataset.data.reduce(function (sum, item) {
+                    return sum + (Number(item) || 0);
+                  }, 0);
+                  const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0';
+                  const amount = '₱' + value.toLocaleString('en-PH', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                  });
+                  return amount + ' (' + percentage + '%)';
+                }
+              }
+            }
+          }
+        }
       });
     }
   });

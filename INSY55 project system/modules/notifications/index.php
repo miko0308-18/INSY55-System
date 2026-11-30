@@ -29,26 +29,26 @@ require __DIR__ . '/../../includes/header.php';
         <form method="post" action="<?= e(base_url('modules/notifications/actions.php')) ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="mark_all_read">
-            <button type="submit" class="btn btn-outline-primary btn-sm"><?= e(__('Mark as read')) ?> (All)</button>
+            <button type="submit" class="btn btn-outline-primary btn-invert-hover btn-sm"><?= e(__('Mark as read')) ?> (All)</button>
         </form>
         <form method="post" action="<?= e(base_url('modules/notifications/actions.php')) ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="clear_read">
-            <button type="submit" class="btn btn-outline-secondary btn-sm" data-confirm="Clear all read notifications?"><?= e(__('Clear')) ?> Read</button>
+            <button type="submit" class="btn btn-outline-secondary btn-invert-hover btn-sm" data-confirm="Clear all read notifications?"><?= e(__('Clear')) ?> Read</button>
         </form>
     </div>
 </div>
 
 <div class="card mb-3">
     <div class="card-body d-flex gap-2 flex-wrap">
-        <a class="btn btn-sm <?= $filter === 'all' ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=all')) ?>">All</a>
-        <a class="btn btn-sm <?= $filter === 'unread' ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=unread')) ?>">Unread</a>
-        <a class="btn btn-sm <?= $filter === 'read' ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=read')) ?>">Read</a>
+        <a class="btn btn-sm btn-invert-hover <?= $filter === 'all' ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=all')) ?>">All</a>
+        <a class="btn btn-sm btn-invert-hover <?= $filter === 'unread' ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=unread')) ?>">Unread</a>
+        <a class="btn btn-sm btn-invert-hover <?= $filter === 'read' ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=read')) ?>">Read</a>
     </div>
 </div>
 
 <div class="card">
-    <div class="list-group list-group-flush">
+    <div class="list-group notification-list">
         <?php if (!$notifications): ?>
             <div class="p-4 text-center text-muted"><?= e(__('No records found.')) ?></div>
         <?php endif; ?>
@@ -84,14 +84,14 @@ require __DIR__ . '/../../includes/header.php';
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="action" value="mark_read">
                                 <input type="hidden" name="id" value="<?= (int) $n['notification_id'] ?>">
-                                <button type="submit" class="btn btn-sm btn-outline-primary"><?= e(__('Mark as read')) ?></button>
+                                <button type="submit" class="btn btn-sm btn-outline-primary btn-invert-hover"><?= e(__('Mark as read')) ?></button>
                             </form>
                         <?php endif; ?>
                         <form method="post" action="<?= e(base_url('modules/notifications/actions.php')) ?>">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="clear">
                             <input type="hidden" name="id" value="<?= (int) $n['notification_id'] ?>">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary"><?= e(__('Clear')) ?></button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary btn-invert-hover"><?= e(__('Clear')) ?></button>
                         </form>
                     </div>
                 </div>
@@ -100,5 +100,4 @@ require __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
-<p class="text-muted small mt-3 mb-0">Optional email notifications: <?= app_config('email_notifications_enabled') ? 'enabled (placeholder)' : 'disabled (placeholder structure ready)' ?>. In-app notifications are the primary system.</p>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

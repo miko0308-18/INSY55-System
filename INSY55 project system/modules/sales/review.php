@@ -47,7 +47,6 @@ require __DIR__ . '/../../includes/header.php';
 <div class="card" style="max-width:760px">
     <div class="card-body">
         <p><strong>Customer:</strong> <?= e($draft['customer_name'] ?: 'Walk-in') ?></p>
-        <p><strong>Payment:</strong> <?= e($draft['payment_method']) ?></p>
         <div class="table-responsive mb-3">
             <table class="table table-sm">
                 <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Line</th></tr></thead>
@@ -66,8 +65,6 @@ require __DIR__ . '/../../includes/header.php';
         <div class="row">
             <div class="col-md-6">
                 <div class="d-flex justify-content-between"><span>Subtotal</span><strong><?= e(money($totals['subtotal'])) ?></strong></div>
-                <div class="d-flex justify-content-between"><span>Discount (<?= e($totals['discount_percent']) ?>%)</span><strong><?= e(money($totals['discount_amount'])) ?></strong></div>
-                <div class="d-flex justify-content-between"><span>VAT (<?= e($totals['vat_rate_percent']) ?>%)</span><strong><?= e(money($totals['vat_amount'])) ?></strong></div>
                 <div class="d-flex justify-content-between"><span>Total</span><strong><?= e(money($totals['total_amount'])) ?></strong></div>
                 <div class="d-flex justify-content-between"><span>Amount paid</span><strong><?= e(money($draft['amount_paid'])) ?></strong></div>
                 <div class="d-flex justify-content-between"><span>Change</span><strong><?= e(money($change)) ?></strong></div>

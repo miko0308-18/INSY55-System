@@ -23,13 +23,8 @@
       subtotal += price * qty;
     });
 
-    const discountPercent = Number(document.getElementById('discountPercent')?.value || 0);
-    const vatPercent = Number(document.getElementById('vatPercent')?.value || 0);
     const amountPaid = Number(document.getElementById('amountPaid')?.value || 0);
-    const discount = subtotal * (discountPercent / 100);
-    const after = Math.max(0, subtotal - discount);
-    const vat = after * (vatPercent / 100);
-    const total = after + vat;
+    const total = subtotal;
     const change = Math.max(0, amountPaid - total);
 
     const set = (id, val) => {
@@ -37,8 +32,6 @@
       if (el) el.textContent = money(val);
     };
     set('subtotalDisplay', subtotal);
-    set('discountDisplay', discount);
-    set('vatDisplay', vat);
     set('totalDisplay', total);
     set('changeDisplay', change);
   }
@@ -63,9 +56,7 @@
     recalc();
   });
 
-  ['discountPercent', 'vatPercent', 'amountPaid'].forEach(function (id) {
-    document.getElementById(id)?.addEventListener('input', recalc);
-  });
+  document.getElementById('amountPaid')?.addEventListener('input', recalc);
 
   recalc();
 })();

@@ -91,7 +91,7 @@ require __DIR__ . '/../../includes/header.php';
         <h2 class="h5">Backup history</h2>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>File</th><th>Type</th><th>Status</th><th>Size</th><th>Created</th><th>By</th><th class="text-end">Actions</th></tr></thead>
+                <thead><tr><th>File</th><th>Type</th><th>Status</th><th>Size</th><th>Created</th><th>By</th><th class="text-center">Actions</th></tr></thead>
                 <tbody>
                 <?php if (!$backups): ?><tr><td colspan="7" class="text-muted">No backups recorded yet.</td></tr><?php endif; ?>
                 <?php foreach ($backups as $b): ?>
@@ -102,9 +102,9 @@ require __DIR__ . '/../../includes/header.php';
                         <td><?= e($b['file_size_bytes'] !== null ? number_format((float)$b['file_size_bytes']/1024, 1) . ' KB' : '—') ?></td>
                         <td><?= e($b['created_at']) ?></td>
                         <td><?= e($b['created_by_name'] ?? 'System') ?></td>
-                        <td class="text-end">
+                        <td class="text-center">
                             <?php if (!empty($b['file_path']) && is_file(__DIR__ . '/../../' . $b['file_path'])): ?>
-                                <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('modules/backup_restore/download.php?id=' . (int)$b['id'])) ?>">Download</a>
+                                <a class="btn btn-sm btn-outline-primary btn-invert-hover" href="<?= e(base_url('modules/backup_restore/download.php?id=' . (int)$b['id'])) ?>">Download</a>
                             <?php else: ?>
                                 <span class="text-muted small">Not available</span>
                             <?php endif; ?>

@@ -2,7 +2,7 @@
 
 A local web application for **Come N' Meatshop** built with **HTML5, CSS3, JavaScript, PHP, MySQL/MariaDB, and Python** for a local **Laragon** environment (also compatible with XAMPP).
 
-> **Official branding:** The Come N' Meatshop logo is used throughout the application. Business address/contact details, receipt text, staff/customer names, and sample product images remain placeholders.
+> **Official branding:** The Come N' Meatshop logo is used throughout the application. Business address/contact details, receipt text, and staff/customer names remain placeholders. The sample inventory uses the product images in `assets/images/products/`.
 
 ## Tech stack
 - PHP 8+ (PDO, sessions), MySQL/MariaDB (phpMyAdmin/HeidiSQL)
@@ -36,6 +36,8 @@ After importing `database/come_n_meatshop_db_schema.sql` and `database/come_n_me
 4. Verify DB config in `config/database.php` (defaults: host `127.0.0.1`, port `3306`, user `root`, empty password, db `come_n_meatshop_db`) and `base_url` in `config/app.php` (default `/clone/INSY55-System/INSY55%20project%20system/` for this workspace).
 5. Open: `http://localhost/clone/INSY55-System/INSY55%20project%20system/login.php`
 6. Log in with default Admin/Staff accounts. If you use a Laragon virtual host/pretty URL, update `base_url` in `config/app.php` to match.
+
+To rebuild an existing database, back it up first, then import the schema and sample-data files in order. The schema drops and recreates the existing tables.
 
 See [SETUP_INSTRUCTIONS.md](SETUP_INSTRUCTIONS.md) for details, Python setup, and troubleshooting.
 

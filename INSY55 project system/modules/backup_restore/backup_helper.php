@@ -278,5 +278,35 @@ function restore_sql_file(string $filePath, string $mode = 'full', array $select
         $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
     }
 
+    // A full database dump replaces the backups table, so the safety backup
+    // row created above may have been deleted along with the old data. Restore
+    // its metadata after import and return the ID that exists in the new table.
+    if (isset($safety['id'], $safety['file_name'], $safety['file_path'])) {
+        $exists = $pdo->prepare('SELECT file_name, file_path FROM backups WHERE id = ?');
+        $exists->execute([$safety['id']]);
+        $existing = $exists->fetch(PDO::FETCH_ASSOC);
+        if (!$existing || $existing['file_name'] !== $safety['file_name'] || $existing['file_path'] !== $safety['file_path']) {
+            $actorId = current_user()['id'] ?? null;
+            if ($actorId !== null) {
+                $userExists = $pdo->prepare('SELECT id FROM users WHERE id = ?');
+                $userExists->execute([$actorId]);
+                if ($userExists->fetchColumn() === false) $actorId = null;
+            }
+            $pdo->prepare(
+                'INSERT INTO backups (backup_type, file_name, file_path, file_size_bytes, status, notes, created_by)
+                 VALUES (?,?,?,?,?,?,?)'
+            )->execute([
+                'full',
+                $safety['file_name'],
+                $safety['file_path'],
+                $safety['file_size'],
+                'completed',
+                'Automatic safety backup before restore (' . $safety['method'] . ')',
+                $actorId,
+            ]);
+            $safety['id'] = (int) $pdo->lastInsertId();
+        }
+    }
+
     return ['executed' => $executed, 'safety_backup' => $safety];
 }

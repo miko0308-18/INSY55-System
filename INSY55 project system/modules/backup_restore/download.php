@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth_check.php';
+require_once __DIR__ . '/backup_helper.php';
 require_admin();
 
 $id = (int) get('id', 0);

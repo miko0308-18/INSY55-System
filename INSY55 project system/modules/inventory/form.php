@@ -38,10 +38,19 @@ if ($isEdit) {
 
 if (request_method() === 'POST') {
     require_csrf();
+    $selectedCategory = null;
+    $categoryId = (int) post('category_id', 0);
+    foreach ($categories as $category) {
+        if ((int) $category['id'] === $categoryId) {
+            $selectedCategory = $category;
+            break;
+        }
+    }
+
     $data = [
-        'category_id' => (int) post('category_id') ?: null,
+        'category_id' => $selectedCategory ? (int) $selectedCategory['id'] : null,
         'name' => trim((string) post('name')),
-        'meat_type' => trim((string) post('meat_type')),
+        'meat_type' => $selectedCategory['name'] ?? '',
         'description' => trim((string) post('description')),
         'price' => (float) post('price', 0),
         'unit' => (string) post('unit', 'kg'),
@@ -54,23 +63,29 @@ if (request_method() === 'POST') {
 
     $errors = [];
     if ($data['name'] === '') $errors[] = 'Product name is required.';
+    if ($selectedCategory === null) $errors[] = 'Please select a valid product category.';
     if ($data['price'] < 0) $errors[] = 'Price cannot be negative.';
     if ($data['stock_quantity'] < 0) $errors[] = 'Stock cannot be negative.';
     if (!in_array($data['unit'], PRODUCT_UNITS, true)) $data['unit'] = 'kg';
+    if (!$isEdit && empty($_FILES['image']['name'])) $errors[] = 'Product image is required.';
 
     $imagePath = $product['image_path'] ?? 'assets/images/placeholders/product-placeholder.svg';
-    if (!empty($_FILES['image']['name']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
-        $ext = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
-        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'], true)) {
-            $errors[] = 'Invalid image type.';
+    if (!empty($_FILES['image']['name'])) {
+        if ($_FILES['image']['error'] !== UPLOAD_ERR_OK) {
+            $errors[] = 'Failed to upload image.';
         } else {
-            $filename = 'product_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-            $destRel = 'uploads/products/' . $filename;
-            $destAbs = __DIR__ . '/../../' . $destRel;
-            if (move_uploaded_file($_FILES['image']['tmp_name'], $destAbs)) {
-                $imagePath = $destRel;
+            $ext = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'], true)) {
+                $errors[] = 'Invalid image type.';
             } else {
-                $errors[] = 'Failed to upload image.';
+                $filename = 'product_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+                $destRel = 'uploads/products/' . $filename;
+                $destAbs = __DIR__ . '/../../' . $destRel;
+                if (move_uploaded_file($_FILES['image']['tmp_name'], $destAbs)) {
+                    $imagePath = $destRel;
+                } else {
+                    $errors[] = 'Failed to upload image.';
+                }
             }
         }
     }
@@ -126,22 +141,19 @@ require __DIR__ . '/../../includes/header.php';
         <form method="post" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <div class="row g-3">
-                <div class="col-md-6">
+                <div class="col-md-8">
                     <label class="form-label">Product name</label>
                     <input type="text" name="name" class="form-control" required value="<?= e($product['name']) ?>">
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <label class="form-label">Category</label>
-                    <select name="category_id" class="form-select">
-                        <option value="">—</option>
+                    <select name="category_id" class="form-select" required>
+                        <option value="">Select category</option>
                         <?php foreach ($categories as $c): ?>
                             <option value="<?= (int) $c['id'] ?>" <?= (int) $product['category_id'] === (int) $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option>
                         <?php endforeach; ?>
                     </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Meat type</label>
-                    <input type="text" name="meat_type" class="form-control" value="<?= e((string) $product['meat_type']) ?>">
+                    <div class="form-text">Choose the group used to filter inventory and reports.</div>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Description</label>
@@ -187,8 +199,8 @@ require __DIR__ . '/../../includes/header.php';
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Product image</label>
-                    <input type="file" name="image" class="form-control" accept="image/*">
-                    <div class="form-text">Uses placeholder if none uploaded.</div>
+                    <input type="file" name="image" class="form-control" accept="image/*" <?= !$isEdit ? 'required' : '' ?>>
+                    <div class="form-text"><?= $isEdit ? 'Upload a replacement image if needed.' : 'An image is required for every product.' ?></div>
                 </div>
             </div>
             <div class="mt-3">

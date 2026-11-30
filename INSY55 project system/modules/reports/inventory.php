@@ -43,9 +43,9 @@ function output_inventory_csv(array $products, array $movements): void {
     fputcsv($out, ['Inventory Report', date('Y-m-d H:i:s')]);
     fputcsv($out, []);
     fputcsv($out, ['Current Inventory']);
-    fputcsv($out, ['Name','Category','Meat Type','Price','Unit','Stock','Min Stock','Status']);
+    fputcsv($out, ['Name','Category','Price','Unit','Stock','Min Stock','Status']);
     foreach ($products as $p) {
-        fputcsv($out, [$p['name'],$p['category_name'],$p['meat_type'],$p['price'],$p['unit'],$p['stock_quantity'],$p['min_stock_level'],$p['status']]);
+        fputcsv($out, [$p['name'],$p['category_name'],$p['price'],$p['unit'],$p['stock_quantity'],$p['min_stock_level'],$p['status']]);
     }
     fputcsv($out, []);
     fputcsv($out, ['Stock Movement History (latest 200)']);
@@ -63,9 +63,9 @@ function output_inventory_excel(array $products, array $movements): void {
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     echo "<html><head><meta charset=\"UTF-8\"></head><body>";
     echo "<h2>Inventory Report (" . date('Y-m-d H:i:s') . ")</h2>";
-    echo "<h3>Current Inventory</h3><table border='1'><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Unit</th><th>Stock</th><th>Min</th><th>Status</th></tr>";
+    echo "<h3>Current Inventory</h3><table border='1'><tr><th>Name</th><th>Category</th><th>Price</th><th>Unit</th><th>Stock</th><th>Min</th><th>Status</th></tr>";
     foreach ($products as $p) {
-        echo "<tr><td>" . e($p['name']) . "</td><td>" . e((string)$p['category_name']) . "</td><td>" . e($p['meat_type']) . "</td><td>{$p['price']}</td><td>" . e($p['unit']) . "</td><td>{$p['stock_quantity']}</td><td>{$p['min_stock_level']}</td><td>" . e($p['status']) . "</td></tr>";
+        echo "<tr><td>" . e($p['name']) . "</td><td>" . e((string)$p['category_name']) . "</td><td>{$p['price']}</td><td>" . e($p['unit']) . "</td><td>{$p['stock_quantity']}</td><td>{$p['min_stock_level']}</td><td>" . e($p['status']) . "</td></tr>";
     }
     echo "</table>";
     echo "<h3>Stock Movement History (latest 200)</h3><table border='1'><tr><th>Date</th><th>Product</th><th>Type</th><th>Change</th><th>Before</th><th>After</th><th>Reference</th><th>Remarks</th><th>By</th></tr>";
@@ -117,14 +117,13 @@ require __DIR__ . '/../../includes/header.php';
         <h2 class="h6">Current inventory list</h2>
         <div class="table-responsive">
             <table class="table table-sm align-middle">
-                <thead><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Unit</th><th>Stock</th><th>Min</th><th>Status</th></tr></thead>
+                <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Unit</th><th>Stock</th><th>Min</th><th>Status</th></tr></thead>
                 <tbody>
                 <?php foreach ($products as $p): ?>
                     <?php $stockStatus = product_stock_status($p['stock_quantity'], $p['min_stock_level']); ?>
                     <tr>
                         <td><?= e($p['name']) ?></td>
                         <td><?= e((string)$p['category_name']) ?></td>
-                        <td><?= e($p['meat_type']) ?></td>
                         <td><?= e(money($p['price'])) ?></td>
                         <td><?= e($p['unit']) ?></td>
                         <td>

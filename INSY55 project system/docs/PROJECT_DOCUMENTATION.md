@@ -31,7 +31,7 @@ The system provides inventory management, sales recording with stock control, da
 
 ### 3.3 Inventory (`modules/inventory/`)
 - **List/Search:** view products with filters/search.
-- **Add/Edit product:** name, category/meat type, description, price, unit, stock, min stock (default 10), image placeholder, barcode/supplier (optional), status.
+- **Add/Edit product:** name, required category, description, price, unit, stock, min stock (default 10), product image, barcode/supplier (optional), and status. Category is the single user-facing product classification; the system mirrors it to the legacy meat-type field for sales reports.
 - **Add stock:** creates stock movement and updates quantity.
 - **Archive/Restore/Delete:** product status management (Admin-guarded actions where applicable).
 - **Alerts:** low-stock and out-of-stock products are surfaced via dashboard, reports, and notifications.

@@ -16,7 +16,6 @@ if ($editId > 0) {
 
 $pageTitle = page_title($editing ? 'Edit Sale' : __('Record Sale'));
 $products = fetch_active_products_for_sale();
-$vatDefault = (float) setting('default_vat_percent', DEFAULT_VAT_RATE_PERCENT);
 $extraScripts = ['assets/js/sales.js'];
 
 if (request_method() === 'POST') {
@@ -27,16 +26,13 @@ if (request_method() === 'POST') {
         $items = parse_sale_items_from_post();
         $payload = [
             'customer_name' => trim((string) post('customer_name')) ?: null,
-            'discount_percent' => (float) post('discount_percent', 0),
-            'vat_rate_percent' => (float) post('vat_rate_percent', $vatDefault),
-            'payment_method' => (string) post('payment_method', PAYMENT_CASH),
+            'discount_percent' => 0.0,
+            'vat_rate_percent' => 0.0,
+            'payment_method' => $editing['payment_method'] ?? PAYMENT_CASH,
             'amount_paid' => (float) post('amount_paid', 0),
             'remarks' => trim((string) post('remarks')) ?: null,
             'items' => $items,
         ];
-        if (!in_array($payload['payment_method'], [PAYMENT_CASH, PAYMENT_GCASH], true)) {
-            $payload['payment_method'] = PAYMENT_CASH;
-        }
 
         if ($step === 'review') {
             $_SESSION['sale_draft'] = $payload;
@@ -142,21 +138,6 @@ require __DIR__ . '/../../includes/header.php';
                         <input type="text" name="customer_name" class="form-control" value="<?= e((string) ($editing['customer_name'] ?? '')) ?>">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Discount %</label>
-                        <input type="number" step="0.01" min="0" max="100" name="discount_percent" id="discountPercent" class="form-control" value="<?= e((string) ($editing['discount_percent'] ?? 0)) ?>">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">VAT %</label>
-                        <input type="number" step="0.01" min="0" name="vat_rate_percent" id="vatPercent" class="form-control" value="<?= e((string) ($editing['vat_rate_percent'] ?? $vatDefault)) ?>">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Payment method</label>
-                        <select name="payment_method" class="form-select">
-                            <option value="Cash" <?= ($editing['payment_method'] ?? '') === 'Cash' ? 'selected' : '' ?>>Cash</option>
-                            <option value="GCash" <?= ($editing['payment_method'] ?? '') === 'GCash' ? 'selected' : '' ?>>GCash</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
                         <label class="form-label">Amount paid</label>
                         <input type="number" step="0.01" min="0" name="amount_paid" id="amountPaid" class="form-control" value="<?= e((string) ($editing['amount_paid'] ?? '')) ?>" required>
                     </div>
@@ -166,8 +147,6 @@ require __DIR__ . '/../../includes/header.php';
                     </div>
                     <hr>
                     <div class="d-flex justify-content-between"><span>Subtotal</span><strong id="subtotalDisplay">₱0.00</strong></div>
-                    <div class="d-flex justify-content-between"><span>Discount</span><strong id="discountDisplay">₱0.00</strong></div>
-                    <div class="d-flex justify-content-between"><span>VAT</span><strong id="vatDisplay">₱0.00</strong></div>
                     <div class="d-flex justify-content-between mb-2"><span>Total</span><strong id="totalDisplay">₱0.00</strong></div>
                     <div class="d-flex justify-content-between mb-3"><span>Change</span><strong id="changeDisplay">₱0.00</strong></div>
                     <button type="submit" class="btn btn-primary w-100"><?= e(__('Review Sale')) ?></button>

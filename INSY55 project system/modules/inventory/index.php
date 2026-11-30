@@ -7,33 +7,66 @@ $pageTitle = page_title(__('Inventory'));
 $q = trim((string) get('q', ''));
 $status = (string) get('status', 'Active');
 $filter = (string) get('filter', '');
+$categoryId = max(0, (int) get('category_id', 0));
 $admin = is_admin();
+
+$statuses = ['Active', 'Inactive', 'Archived', 'Deleted', 'all'];
+if (!in_array($status, $statuses, true)) {
+    $status = 'Active';
+}
+if (!in_array($filter, ['', 'low', 'out'], true)) {
+    $filter = '';
+}
+
+$conditions = [];
+$filterParams = [];
+if ($status !== 'all') {
+    $conditions[] = 'p.status = ?';
+    $filterParams[] = $status;
+}
+if ($filter === 'low') {
+    $conditions[] = 'p.stock_quantity > 0 AND p.stock_quantity <= p.min_stock_level';
+} elseif ($filter === 'out') {
+    $conditions[] = 'p.stock_quantity <= 0';
+}
+if ($categoryId > 0) {
+    $conditions[] = 'p.category_id = ?';
+    $filterParams[] = $categoryId;
+}
+$filterSql = $conditions ? ' AND ' . implode(' AND ', $conditions) : '';
 
 $sql = "SELECT p.*, c.name AS category_name
         FROM products p
         LEFT JOIN product_categories c ON c.id = p.category_id
-        WHERE 1=1";
-$params = [];
-
-if ($status !== 'all') {
-    $sql .= ' AND p.status = ?';
-    $params[] = $status;
-}
+        WHERE 1=1" . $filterSql;
+$params = $filterParams;
 if ($q !== '') {
     $sql .= ' AND (p.name LIKE ? OR p.meat_type LIKE ? OR p.barcode LIKE ? OR c.name LIKE ?)';
     $like = '%' . $q . '%';
     array_push($params, $like, $like, $like, $like);
-}
-if ($filter === 'low') {
-    $sql .= ' AND p.stock_quantity > 0 AND p.stock_quantity <= p.min_stock_level';
-} elseif ($filter === 'out') {
-    $sql .= ' AND p.stock_quantity <= 0';
 }
 $sql .= ' ORDER BY p.name ASC';
 
 $stmt = db()->prepare($sql);
 $stmt->execute($params);
 $products = $stmt->fetchAll();
+
+$suggestionStmt = db()->prepare(
+    'SELECT DISTINCT p.name
+     FROM products p
+     LEFT JOIN product_categories c ON c.id = p.category_id
+     WHERE 1=1' . $filterSql . '
+     ORDER BY p.name ASC'
+);
+$suggestionStmt->execute($filterParams);
+$productSuggestions = $suggestionStmt->fetchAll(PDO::FETCH_COLUMN);
+
+$categories = db()->query(
+    'SELECT c.id, c.name
+     FROM product_categories c
+     WHERE EXISTS (SELECT 1 FROM products p WHERE p.category_id = c.id)
+     ORDER BY c.name ASC'
+)->fetchAll();
 
 require __DIR__ . '/../../includes/header.php';
 ?>
@@ -52,91 +85,95 @@ require __DIR__ . '/../../includes/header.php';
 <div class="card mb-3">
     <div class="card-body">
         <form class="row g-2" method="get">
-            <div class="col-md-4">
-                <input type="text" name="q" class="form-control" placeholder="<?= e(__('Search')) ?> product..." value="<?= e($q) ?>">
-            </div>
-            <div class="col-md-2">
-                <select name="status" class="form-select">
-                    <?php foreach (['Active','Inactive','Archived','Deleted','all'] as $s): ?>
-                        <option value="<?= e($s) ?>" <?= $status === $s ? 'selected' : '' ?>><?= e($s) ?></option>
+            <div class="col-md-5">
+                <input type="text" name="q" class="form-control" list="inventory-product-suggestions" autocomplete="off" placeholder="<?= e(__('Search product...')) ?>" value="<?= e($q) ?>">
+                <datalist id="inventory-product-suggestions">
+                    <?php foreach ($productSuggestions as $suggestion): ?>
+                        <option value="<?= e($suggestion) ?>"></option>
                     <?php endforeach; ?>
-                </select>
+                </datalist>
             </div>
             <div class="col-md-3">
                 <select name="filter" class="form-select">
-                    <option value="">All stock states</option>
+                    <option value=""><?= e(__('All stock states')) ?></option>
                     <option value="low" <?= $filter === 'low' ? 'selected' : '' ?>><?= e(__('Low Stock Items')) ?></option>
                     <option value="out" <?= $filter === 'out' ? 'selected' : '' ?>><?= e(__('Out of Stock')) ?></option>
                 </select>
             </div>
             <div class="col-md-2">
-                <button class="btn btn-outline-secondary w-100" type="submit"><?= e(__('Search')) ?></button>
+                <select name="category_id" class="form-select" aria-label="<?= e(__('Category')) ?>">
+                    <option value="0"><?= e(__('All categories')) ?></option>
+                    <?php foreach ($categories as $category): ?>
+                        <option value="<?= (int) $category['id'] ?>" <?= $categoryId === (int) $category['id'] ? 'selected' : '' ?>><?= e($category['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-outline-secondary btn-invert-hover w-100" type="submit"><?= e(__('Search')) ?></button>
             </div>
         </form>
     </div>
 </div>
 
-<div class="card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+<div class="card inventory-table-card">
+    <div class="table-responsive inventory-table-container">
+        <table class="table table-hover align-middle mb-0 inventory-products-table">
             <thead>
             <tr>
                 <th>Product</th>
                 <th>Category</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th><?= e(__('Status')) ?></th>
-                <th><?= e(__('Actions')) ?></th>
+                <th class="text-center"><?= e(__('Price')) ?></th>
+                <th class="text-center"><?= e(__('Stock')) ?></th>
+                <th class="text-center"><?= e(__('Actions')) ?></th>
             </tr>
             </thead>
             <tbody>
             <?php if (!$products): ?>
-                <tr><td colspan="6" class="text-muted p-3"><?= e(__('No records found.')) ?></td></tr>
+                <tr><td colspan="5" class="text-muted p-3"><?= e(__('No records found.')) ?></td></tr>
             <?php else: foreach ($products as $p): ?>
                 <?php $stockStatus = product_stock_status($p['stock_quantity'], $p['min_stock_level']); ?>
+                <?php if ($stockStatus['level'] === 'healthy') $stockStatus['label'] = __('Good'); ?>
                 <tr>
                     <td>
                         <div class="d-flex align-items-center gap-2">
                             <img src="<?= e(base_url($p['image_path'] ?: 'assets/images/placeholders/product-placeholder.svg')) ?>" width="36" height="36" alt="">
                             <div>
                                 <div class="fw-semibold"><?= e($p['name']) ?></div>
-                                <div class="small text-muted"><?= e((string) $p['meat_type']) ?></div>
                             </div>
                         </div>
                     </td>
                     <td><?= e((string) $p['category_name']) ?></td>
-                    <td><?= e(money($p['price'])) ?> / <?= e($p['unit']) ?></td>
-                    <td>
+                    <td class="text-center"><?= e(money($p['price'])) ?> / <?= e($p['unit']) ?></td>
+                    <td class="text-center">
                         <span class="status-chip status-<?= e($stockStatus['level']) ?>">
                             <i class="bi <?= e($stockStatus['icon']) ?>" aria-hidden="true"></i>
                             <?= e($stockStatus['label']) ?> · <?= e($p['stock_quantity']) ?> <?= e($p['unit']) ?>
                         </span>
                     </td>
-                    <td><?= e($p['status']) ?></td>
-                    <td class="text-nowrap">
-                        <a class="btn btn-sm btn-outline-success" href="<?= e(base_url('modules/inventory/stock.php?id=' . $p['id'])) ?>"><?= e(__('Add Stock')) ?></a>
+                    <td class="text-nowrap text-center">
+                        <a class="btn btn-sm btn-outline-success btn-invert-hover" href="<?= e(base_url('modules/inventory/stock.php?id=' . $p['id'])) ?>"><?= e(__('Add Stock')) ?></a>
                         <?php if ($admin): ?>
-                            <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('modules/inventory/form.php?id=' . $p['id'])) ?>"><?= e(__('Edit')) ?></a>
+                            <a class="btn btn-sm btn-outline-primary btn-invert-hover" href="<?= e(base_url('modules/inventory/form.php?id=' . $p['id'])) ?>"><?= e(__('Edit')) ?></a>
                             <?php if ($p['status'] !== 'Archived'): ?>
                                 <form class="d-inline" method="post" action="<?= e(base_url('modules/inventory/actions.php')) ?>">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="archive">
                                     <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-                                    <button class="btn btn-sm btn-outline-warning" data-confirm="Archive this product?"><?= e(__('Archive')) ?></button>
+                                    <button class="btn btn-sm btn-outline-warning btn-invert-hover" data-confirm="Archive this product?"><?= e(__('Archive')) ?></button>
                                 </form>
                             <?php else: ?>
                                 <form class="d-inline" method="post" action="<?= e(base_url('modules/inventory/actions.php')) ?>">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="restore">
                                     <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-                                    <button class="btn btn-sm btn-outline-success"><?= e(__('Restore')) ?></button>
+                                    <button class="btn btn-sm btn-outline-success btn-invert-hover"><?= e(__('Restore')) ?></button>
                                 </form>
                             <?php endif; ?>
                             <form class="d-inline" method="post" action="<?= e(base_url('modules/inventory/actions.php')) ?>">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-                                <button class="btn btn-sm btn-outline-danger" data-confirm="Permanently delete this product?"><?= e(__('Delete')) ?></button>
+                                <button class="btn btn-sm btn-outline-danger btn-invert-hover" data-confirm="Permanently delete this product?"><?= e(__('Delete')) ?></button>
                             </form>
                         <?php endif; ?>
                     </td>

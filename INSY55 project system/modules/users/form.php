@@ -6,10 +6,10 @@ require_admin();
 
 $id = (int) get('id', 0);
 $isEdit = $id > 0;
-$pageTitle = page_title($isEdit ? 'Edit Staff' : 'Add Staff');
+$pageTitle = page_title($isEdit ? __('Edit User') : __('Add Staff'));
 $pdo = db();
 
-$user = [
+$staffUser = [
     'username' => '',
     'email' => '',
     'full_name' => '',
@@ -26,7 +26,7 @@ if ($isEdit) {
         flash('error', 'Staff account not found.');
         redirect('modules/users/index.php');
     }
-    $user = $found;
+    $staffUser = $found;
 }
 
 if (request_method() === 'POST') {
@@ -36,7 +36,7 @@ if (request_method() === 'POST') {
         'email' => trim((string) post('email')),
         'full_name' => trim((string) post('full_name')),
         'phone' => trim((string) post('phone')),
-        'language_preference' => (string) post('language_preference', 'en'),
+        'language_preference' => $isEdit ? $staffUser['language_preference'] : 'en',
         'status' => (string) post('status', 'Active'),
     ];
     $password = (string) post('password', '');
@@ -89,14 +89,14 @@ if (request_method() === 'POST') {
     }
 
     foreach ($errors as $err) flash('error', $err);
-    $user = array_merge($user, $data);
+    $staffUser = array_merge($staffUser, $data);
 }
 
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
     <div>
-        <h1><?= e($isEdit ? 'Edit Staff' : 'Add Staff') ?></h1>
+        <h1><?= e($isEdit ? __('Edit User') : __('Add Staff')) ?></h1>
         <p class="subtitle">Admin account management</p>
     </div>
     <a href="<?= e(base_url('modules/users/index.php')) ?>" class="btn btn-outline-secondary"><?= e(__('Cancel')) ?></a>
@@ -109,36 +109,29 @@ require __DIR__ . '/../../includes/header.php';
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">Full name</label>
-                    <input type="text" name="full_name" class="form-control" required value="<?= e((string) ($user['full_name'] ?? '')) ?>">
+                    <input type="text" name="full_name" class="form-control" required value="<?= e((string) ($staffUser['full_name'] ?? '')) ?>">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Username</label>
-                    <input type="text" name="username" class="form-control" required value="<?= e($user['username']) ?>">
+                    <input type="text" name="username" class="form-control" required value="<?= e($staffUser['username']) ?>">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Email</label>
-                    <input type="email" name="email" class="form-control" required value="<?= e((string) ($user['email'] ?? '')) ?>">
+                    <input type="email" name="email" class="form-control" required value="<?= e((string) ($staffUser['email'] ?? '')) ?>">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Phone</label>
-                    <input type="text" name="phone" class="form-control" value="<?= e((string) ($user['phone'] ?? '')) ?>">
+                    <input type="text" name="phone" class="form-control" value="<?= e((string) ($staffUser['phone'] ?? '')) ?>">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Password <?= $isEdit ? '(optional)' : '' ?></label>
                     <input type="password" name="password" class="form-control" <?= $isEdit ? '' : 'required' ?>>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label"><?= e(__('Language')) ?></label>
-                    <select name="language_preference" class="form-select">
-                        <option value="en" <?= $user['language_preference'] === 'en' ? 'selected' : '' ?>>EN</option>
-                        <option value="fil" <?= $user['language_preference'] === 'fil' ? 'selected' : '' ?>>FIL</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
+                <div class="col-md-6">
                     <label class="form-label"><?= e(__('Status')) ?></label>
                     <select name="status" class="form-select">
                         <?php foreach (['Active','Inactive','Archived'] as $s): ?>
-                            <option value="<?= e($s) ?>" <?= ($user['status'] ?? 'Active') === $s ? 'selected' : '' ?>><?= e($s) ?></option>
+                            <option value="<?= e($s) ?>" <?= ($staffUser['status'] ?? 'Active') === $s ? 'selected' : '' ?>><?= e($s) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>

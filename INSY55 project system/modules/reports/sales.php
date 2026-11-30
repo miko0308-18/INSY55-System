@@ -228,7 +228,7 @@ require __DIR__ . '/../../includes/header.php';
             <div class="card-body">
                 <h2 class="h6">Sales by product</h2>
                 <div class="table-responsive">
-                    <table class="table table-sm">
+                    <table class="table table-sm table-hover">
                         <thead><tr><th>Product</th><th>Meat type</th><th>Qty sold</th><th>Sales amount</th><th>Transactions</th></tr></thead>
                         <tbody>
                         <?php if (!$byProduct): ?><tr><td colspan="5" class="text-muted">No data.</td></tr><?php endif; ?>

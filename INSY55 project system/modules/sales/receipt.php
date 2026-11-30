@@ -27,15 +27,7 @@ require __DIR__ . '/../../includes/header.php';
 </div>
 
 <div class="receipt-paper">
-    <div class="text-center mb-2">
-        <img src="<?= e(base_url('assets/images/placeholders/receipt-placeholder.svg')) ?>" alt="[Receipt Placeholder]" width="64" height="64">
-    </div>
     <div class="shop-name"><?= e($business['name']) ?></div>
-    <div class="meta">
-        <?= e($business['address']) ?><br>
-        <?= e($business['phone']) ?> · <?= e($business['email']) ?><br>
-        [Logo / Business details are placeholders]
-    </div>
     <hr>
     <div class="small">
         <div><strong>Receipt #:</strong> <?= e($sale['receipt_number']) ?></div>
