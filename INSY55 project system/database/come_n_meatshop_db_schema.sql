@@ -1,7 +1,8 @@
 -- Come N’ Meatshop Inventory Management System
 -- Full PRD-aligned MySQL/MariaDB schema
 -- Database: come_n_meatshop_db
--- Import in XAMPP/phpMyAdmin or MySQL CLI before seed.sql
+-- Import this file first, then come_n_meatshop_db_sample_data.sql.
+-- Includes the product unit-conversion and sale stock-snapshot columns.
 
 SET NAMES utf8mb4;
 SET time_zone = '+08:00';
@@ -99,6 +100,9 @@ CREATE TABLE `products` (
   `description` TEXT NULL,
   `price` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   `unit` VARCHAR(30) NOT NULL DEFAULT 'kg',
+  `pieces_per_pack` INT UNSIGNED NULL DEFAULT NULL,
+  `tray_quantity` DECIMAL(12,3) NULL DEFAULT NULL,
+  `tray_unit` VARCHAR(30) NULL DEFAULT NULL,
   `stock_quantity` DECIMAL(12,3) NOT NULL DEFAULT 0.000,
   `min_stock_level` DECIMAL(12,3) NOT NULL DEFAULT 10.000,
   `image_path` VARCHAR(255) NULL,
@@ -202,8 +206,10 @@ CREATE TABLE `sale_items` (
   `product_name_snapshot` VARCHAR(150) NOT NULL,
   `meat_type_snapshot` VARCHAR(100) NULL,
   `unit_snapshot` VARCHAR(30) NOT NULL,
+  `stock_unit_snapshot` VARCHAR(30) NULL DEFAULT NULL,
   `unit_price` DECIMAL(12,2) NOT NULL,
   `quantity` DECIMAL(12,3) NOT NULL,
+  `stock_quantity_snapshot` DECIMAL(12,3) NULL DEFAULT NULL,
   `line_subtotal` DECIMAL(12,2) NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

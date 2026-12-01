@@ -43,11 +43,13 @@ $previous = sales_aggregate($compareFrom, $compareTo, $group);
 
 $topProductsStmt = db()->prepare(
     "SELECT si.product_name_snapshot AS name, si.meat_type_snapshot AS meat_type,
-            SUM(si.quantity) AS qty_sold, SUM(si.line_subtotal) AS sales_amount
+            COALESCE(si.stock_unit_snapshot, si.unit_snapshot) AS stock_unit,
+            SUM(COALESCE(si.stock_quantity_snapshot, si.quantity)) AS qty_sold,
+            SUM(si.line_subtotal) AS sales_amount
      FROM sale_items si
      INNER JOIN sales s ON s.id = si.sale_id
      WHERE DATE(s.sale_datetime) BETWEEN ? AND ? AND s.status IN ('Completed','Edited')
-     GROUP BY si.product_name_snapshot, si.meat_type_snapshot
+     GROUP BY si.product_name_snapshot, si.meat_type_snapshot, COALESCE(si.stock_unit_snapshot, si.unit_snapshot)
      ORDER BY qty_sold DESC, sales_amount DESC
      LIMIT 10"
 );
@@ -56,7 +58,7 @@ $topProducts = $topProductsStmt->fetchAll();
 
 $topCategoriesStmt = db()->prepare(
     "SELECT c.name AS category,
-            SUM(si.quantity) AS qty_sold, SUM(si.line_subtotal) AS sales_amount
+            COUNT(*) AS line_items, SUM(si.line_subtotal) AS sales_amount
      FROM sale_items si
      INNER JOIN sales s ON s.id = si.sale_id
      INNER JOIN products p ON p.id = si.product_id
@@ -68,6 +70,10 @@ $topCategoriesStmt = db()->prepare(
 );
 $topCategoriesStmt->execute([$from, $to]);
 $topCategories = $topCategoriesStmt->fetchAll();
+$topProductLabels = array_map(
+    static fn (array $product): string => $product['name'] . ' (' . $product['stock_unit'] . ')',
+    $topProducts
+);
 
 $lowStock = db()->query(
     "SELECT name, stock_quantity, min_stock_level, unit
@@ -161,10 +167,10 @@ require __DIR__ . '/../../includes/header.php';
             <h2 class="h6">Top-selling meats/products</h2>
             <canvas id="topProductsChart" height="140"></canvas>
             <div class="table-responsive mt-2">
-                <table class="table table-sm table-hover mb-0"><thead><tr><th>Product</th><th>Type</th><th>Qty</th><th>Sales</th></tr></thead><tbody>
+                <table class="table table-sm table-hover mb-0"><thead><tr><th>Product</th><th>Type</th><th>Qty</th><th>Unit</th><th>Sales</th></tr></thead><tbody>
                 <?php foreach ($topProducts as $p): ?>
-                    <tr><td><?= e($p['name']) ?></td><td><?= e((string)$p['meat_type']) ?></td><td><?= e((string)$p['qty_sold']) ?></td><td><?= e(money($p['sales_amount'])) ?></td></tr>
-                <?php endforeach; if(!$topProducts): ?><tr><td colspan="4" class="text-muted">No data.</td></tr><?php endif; ?>
+                    <tr><td><?= e($p['name']) ?></td><td><?= e((string)$p['meat_type']) ?></td><td><?= e((string)$p['qty_sold']) ?></td><td><?= e($p['stock_unit']) ?></td><td><?= e(money($p['sales_amount'])) ?></td></tr>
+                <?php endforeach; if(!$topProducts): ?><tr><td colspan="5" class="text-muted">No data.</td></tr><?php endif; ?>
                 </tbody></table>
             </div>
         </div></div>
@@ -174,9 +180,9 @@ require __DIR__ . '/../../includes/header.php';
             <h2 class="h6">Best-selling categories</h2>
             <canvas id="categoriesChart" height="140"></canvas>
             <div class="table-responsive mt-2">
-                <table class="table table-sm table-hover mb-0"><thead><tr><th>Category</th><th>Qty</th><th>Sales</th></tr></thead><tbody>
+                <table class="table table-sm table-hover mb-0"><thead><tr><th>Category</th><th>Line items</th><th>Sales</th></tr></thead><tbody>
                 <?php foreach ($topCategories as $c): ?>
-                    <tr><td><?= e($c['category']) ?></td><td><?= e((string)$c['qty_sold']) ?></td><td><?= e(money($c['sales_amount'])) ?></td></tr>
+                    <tr><td><?= e($c['category']) ?></td><td><?= (int) $c['line_items'] ?></td><td><?= e(money($c['sales_amount'])) ?></td></tr>
                 <?php endforeach; if(!$topCategories): ?><tr><td colspan="3" class="text-muted">No data.</td></tr><?php endif; ?>
                 </tbody></table>
             </div>
@@ -233,7 +239,7 @@ require __DIR__ . '/../../includes/header.php';
       new Chart(top, {
         type: 'bar',
         data: {
-          labels: <?= json_encode(array_column($topProducts, 'name')) ?>,
+          labels: <?= json_encode($topProductLabels, JSON_THROW_ON_ERROR) ?>,
           datasets: [{ label: 'Qty sold', data: <?= json_encode(array_map('floatval', array_column($topProducts, 'qty_sold'))) ?>, backgroundColor: orange }]
         },
         options: {

@@ -10,8 +10,8 @@ The system provides inventory management, sales recording with stock control, da
 ## 2. User roles and access control
 | Role | Description | Access |
 |------|-------------|--------|
-| **Admin / Owner** | Shop owner/administrator | Dashboard, Analytics, Inventory, Sales History (view staff sales; manage corrections/void/delete where permitted), Notifications, Reports, Users (Staff account management), Backup & Restore, Settings/Profile |
-| **Staff** | Store staff/cashier | Dashboard, Inventory (search/view/add stock), Sales (record sales, view own history, edit own sales corrections), Notifications, Settings/Profile |
+| **Admin / Owner** | Shop owner/administrator | Dashboard, Analytics, Inventory (view prices; add/reduce stock), Sales (record/view/manage sales), Notifications, Reports, Users (Staff account management), Backup & Restore, Settings/Profile |
+| **Staff** | Store staff | Dashboard (active products and stock alerts only), Inventory (search/view/reduce stock; prices hidden), stock notifications, Settings/Profile |
 
 - Authentication is session-based (`modules/auth/`, with the root `login.php` and `logout.php` paths retained as entry points). The same-origin JSON endpoints are documented in `api/README.md`.
 - Role checks prevent Staff from accessing Admin-only pages/actions via direct URL.
@@ -26,30 +26,34 @@ The system provides inventory management, sales recording with stock control, da
 - **Role identification:** Admin vs Staff determined from `roles`/user role.
 
 ### 3.2 Dashboard (`modules/dashboard/`)
-- Admin and Staff dashboards show sales summary, inventory summary, and low-stock items (plus inventory value/alerts context).
+- Admin dashboards show sales summaries, inventory summary/value, low-stock items, and sales history. Staff dashboards show only active products, low-stock counts, and the low-stock item list.
 - Inventory alerts are checked on load (best-effort) to generate in-app notifications.
 
 ### 3.3 Inventory (`modules/inventory/`)
 - **List/Search:** view products with filters/search.
 - **Add/Edit product:** name, required category, description, price, unit, stock, min stock (default 10), product image, barcode/supplier (optional), and status. Category is the single user-facing product classification; the system mirrors it to the legacy meat-type field for sales reports.
-- **Add stock:** creates stock movement and updates quantity.
+- **Stock adjustments:** Admin can add or reduce stock; Staff can reduce stock only. Adjustments may use a configured pack/tray unit and are converted to the product's stock unit before recording; stock cannot be reduced below zero.
+- **Unit conversions:** Admin can configure pieces per pack and optional tray contents per product. A product's stock unit is fixed at creation; sales and stock adjustments use only compatible configured units, and product prices scale from the saved stock-unit price.
+- **Price visibility:** product prices are shown to Admin only.
 - **Archive/Restore/Delete:** product status management (Admin-guarded actions where applicable).
 - **Alerts:** low-stock and out-of-stock products are surfaced via dashboard, reports, and notifications.
 
 ### 3.4 Sales (`modules/sales/`)
-- **Record sale:** select products, enter quantities, customer (optional), discount/VAT, payment method (Cash/GCash), amount paid.
-- **Role access:** Staff can record sales and view their own sales history. Admin/Owner can access Sales History but cannot record sales. New-sale access is restricted in both the page flow and the transaction save operation.
-- **Stock validation:** prevents insufficient-stock sales.
+- **Record sale:** search for a product in each line and choose it from the autocomplete suggestions (mouse or arrow keys/Enter), then select a configured sale unit and enter quantities, customer (optional), discount/VAT, payment method (Cash/GCash), and amount paid.
+- **Role access:** Admin/Owner alone can access the Sales module, record sales, and view/manage sales history. Staff cannot access Sales pages, including through direct URLs.
+- **Stock validation:** converts entered quantities to stock units and prevents insufficient-stock sales.
+- **Unit reporting:** product sales quantities use saved stock-unit snapshots; category analytics count sale lines instead of combining incompatible units.
 - **Review before save:** draft stored in session; user reviews totals and can **Make Changes** or **Confirm & Save**.
-- **On save:** computes totals/change, saves sale/items/payment, deducts stock, records stock movements, generates receipt number, creates notifications/activity logs.
+- **On save:** computes unit-scaled totals/change, saves sale/items/payment and the stock-unit quantity snapshot, deducts stock, records stock movements, generates receipt number, creates notifications/activity logs.
 - **Receipt:** printable placeholder receipt view (`receipt.php`) with browser Print/PDF support.
-- **History:** Staff see their own sales; Admin/Owner can view staff sales history. Admin/Owner cashier accounts and sales attributed to them are excluded from history and from the cashier filter. The cashier filter contains staff cashiers only. Staff can edit their own sale corrections when permitted; Admin can edit/void/delete staff sales where permitted.
+- **History:** Admin/Owner can view all sales without cashier names, columns, or filters; receipt, status, and date filters remain available.
 - **Edit/Void/Delete:** edits restore previous stock then reapply deductions; void/delete restore stock and update status/payment/logs/notifications.
 
 ### 3.5 Notifications (`modules/notifications/`)
 - **Primary system:** in-app, role-specific notifications.
+- **Role visibility:** Admin/Owner keeps all notification types; Staff receives only low-stock and out-of-stock notifications.
 - **Optional email:** placeholder/disabled by default in config (`email_notifications_enabled`).
-- **Events:** low stock, out of stock, new sale, sale edited/voided/deleted, user/account actions, backup/restore, important activities.
+- **Events:** low stock, out of stock, new sale, sale edited/voided/deleted, user/account actions, backup/restore, important activities (all visible to Admin/Owner; only stock alerts visible to Staff).
 - **Actions:** receive/open alert, mark read, mark all read, clear, clear read, filter unread/read/all, view history.
 
 ### 3.6 Reports (`modules/reports/`, Admin)
@@ -75,17 +79,17 @@ The system provides inventory management, sales recording with stock control, da
 - **Logout:** available via header/menu.
 
 ## 4. Database design (core tables)
-Database: `come_n_meatshop_db` (import `database/come_n_meatshop_db_schema.sql`).
+Database: `come_n_meatshop_db` (import `database/come_n_meatshop_db_schema.sql`, then `database/come_n_meatshop_db_sample_data.sql`). The schema includes configurable product-unit conversions and sale stock snapshots; the sample-data file initializes snapshots for its historical sales. A separate migration file is not needed for a clean setup.
 
 | Table | Purpose |
 |-------|---------|
 | `roles` | Role definitions (Admin/Owner, Staff) |
 | `users` | User accounts, role linkage, profile/status fields, password hashes |
 | `product_categories` | Product/meat categories |
-| `products` | Product catalog, pricing, stock, min stock, status, placeholders |
+| `products` | Product catalog, pricing, stock, min stock, packaging conversions, status, placeholders |
 | `stock_movements` | Stock in/out adjustments, references (sale, restore, manual), audit trail |
 | `sales` | Sale header: receipt, cashier, customer, totals, payment, status, timestamps |
-| `sale_items` | Line items with product snapshots, qty, price, subtotal |
+| `sale_items` | Line items with product/unit snapshots, entered and stock-unit quantities, price, subtotal |
 | `payments` | Payment records (Cash/GCash), amount tendered/change/status |
 | `notifications` | Notification definitions/events (type, target role, module, entity, action URL) |
 | `user_notifications` | Per-user delivery state (read/cleared timestamps) |

@@ -38,13 +38,14 @@ $summary = $summaryStmt->fetch() ?: [];
 $byProductStmt = db()->prepare(
     "SELECT si.product_name_snapshot AS product_name,
             si.meat_type_snapshot AS meat_type,
-            SUM(si.quantity) AS qty_sold,
+            COALESCE(si.stock_unit_snapshot, si.unit_snapshot) AS stock_unit,
+            SUM(COALESCE(si.stock_quantity_snapshot, si.quantity)) AS qty_sold,
             SUM(si.line_subtotal) AS sales_amount,
             COUNT(DISTINCT s.id) AS transactions
      FROM sale_items si
      INNER JOIN sales s ON s.id = si.sale_id
      $where
-     GROUP BY si.product_name_snapshot, si.meat_type_snapshot
+     GROUP BY si.product_name_snapshot, si.meat_type_snapshot, COALESCE(si.stock_unit_snapshot, si.unit_snapshot)
      ORDER BY qty_sold DESC, sales_amount DESC"
 );
 $byProductStmt->execute($params);
@@ -115,9 +116,9 @@ if ((string) get('download') === 'csv') {
     fputcsv($out, ['VAT', (string) ($summary['total_vat'] ?? 0)]);
     fputcsv($out, []);
     fputcsv($out, ['Sales by Product']);
-    fputcsv($out, ['Product', 'Meat Type', 'Qty Sold', 'Sales Amount', 'Transactions']);
+    fputcsv($out, ['Product', 'Meat Type', 'Qty Sold', 'Stock Unit', 'Sales Amount', 'Transactions']);
     foreach ($byProduct as $r) {
-        fputcsv($out, [$r['product_name'], $r['meat_type'], $r['qty_sold'], $r['sales_amount'], $r['transactions']]);
+        fputcsv($out, [$r['product_name'], $r['meat_type'], $r['qty_sold'], $r['stock_unit'], $r['sales_amount'], $r['transactions']]);
     }
     fputcsv($out, []);
     fputcsv($out, ['Sales by Staff']);
@@ -144,9 +145,9 @@ if ((string) get('download') === 'excel') {
     echo "<h2>Sales Report ({$from} to {$to})</h2>";
     echo "<h3>Summary</h3><table border='1'><tr><th>Transactions</th><th>Total Sales</th><th>Gross Subtotal</th><th>Discounts</th><th>VAT</th></tr>";
     echo "<tr><td>" . e((string)($summary['transactions'] ?? 0)) . "</td><td>" . e((string)($summary['total_sales'] ?? 0)) . "</td><td>" . e((string)($summary['gross_subtotal'] ?? 0)) . "</td><td>" . e((string)($summary['total_discounts'] ?? 0)) . "</td><td>" . e((string)($summary['total_vat'] ?? 0)) . "</td></tr></table>";
-    echo "<h3>Sales by Product</h3><table border='1'><tr><th>Product</th><th>Meat Type</th><th>Qty Sold</th><th>Sales Amount</th><th>Transactions</th></tr>";
+    echo "<h3>Sales by Product</h3><table border='1'><tr><th>Product</th><th>Meat Type</th><th>Qty Sold</th><th>Stock Unit</th><th>Sales Amount</th><th>Transactions</th></tr>";
     foreach ($byProduct as $r) {
-        echo "<tr><td>" . e($r['product_name']) . "</td><td>" . e((string)$r['meat_type']) . "</td><td>{$r['qty_sold']}</td><td>{$r['sales_amount']}</td><td>{$r['transactions']}</td></tr>";
+        echo "<tr><td>" . e($r['product_name']) . "</td><td>" . e((string)$r['meat_type']) . "</td><td>{$r['qty_sold']}</td><td>" . e($r['stock_unit']) . "</td><td>{$r['sales_amount']}</td><td>{$r['transactions']}</td></tr>";
     }
     echo "</table>";
     echo "<h3>Sales by Staff</h3><table border='1'><tr><th>Staff</th><th>Transactions</th><th>Total Sales</th></tr>";
@@ -229,14 +230,15 @@ require __DIR__ . '/../../includes/header.php';
                 <h2 class="h6">Sales by product</h2>
                 <div class="table-responsive">
                     <table class="table table-sm table-hover">
-                        <thead><tr><th>Product</th><th>Meat type</th><th>Qty sold</th><th>Sales amount</th><th>Transactions</th></tr></thead>
+                        <thead><tr><th>Product</th><th>Meat type</th><th>Qty sold</th><th>Stock unit</th><th>Sales amount</th><th>Transactions</th></tr></thead>
                         <tbody>
-                        <?php if (!$byProduct): ?><tr><td colspan="5" class="text-muted">No data.</td></tr><?php endif; ?>
+                        <?php if (!$byProduct): ?><tr><td colspan="6" class="text-muted">No data.</td></tr><?php endif; ?>
                         <?php foreach ($byProduct as $r): ?>
                             <tr>
                                 <td><?= e($r['product_name']) ?></td>
                                 <td><?= e((string) $r['meat_type']) ?></td>
                                 <td><?= e((string) $r['qty_sold']) ?></td>
+                                <td><?= e($r['stock_unit']) ?></td>
                                 <td><?= e(money($r['sales_amount'])) ?></td>
                                 <td><?= (int) $r['transactions'] ?></td>
                             </tr>

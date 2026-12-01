@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth_check.php';
+require_admin();
 require_once __DIR__ . '/sales_helper.php';
 
 $pageTitle = page_title(__('Sales History'));
@@ -10,32 +11,11 @@ $status = trim((string) get('status', ''));
 $q = trim((string) get('q', ''));
 $from = trim((string) get('from', ''));
 $to = trim((string) get('to', ''));
-$cashierId = max(0, (int) get('cashier_id', 0));
-$admin = is_admin();
-$cashiers = [];
 
-if ($admin) {
-    $cashiers = db()->query(
-        'SELECT DISTINCT u.id, u.full_name
-         FROM sales s
-         INNER JOIN users u ON u.id = s.cashier_user_id
-         INNER JOIN roles r ON r.id = u.role_id
-         WHERE r.slug = \'staff\' AND u.is_owner = 0
-         ORDER BY u.full_name'
-    )->fetchAll();
-}
-
-$sql = 'SELECT s.*, u.full_name AS cashier_name
+$sql = 'SELECT s.*
         FROM sales s
-        INNER JOIN users u ON u.id = s.cashier_user_id
-        INNER JOIN roles r ON r.id = u.role_id
-        WHERE r.slug = \'staff\' AND u.is_owner = 0';
+        WHERE 1=1';
 $params = [];
-
-if (!$admin) {
-    $sql .= ' AND s.cashier_user_id = ?';
-    $params[] = (int) current_user()['id'];
-}
 if ($status !== '' && in_array($status, [SALE_COMPLETED, SALE_EDITED, SALE_VOIDED, SALE_DELETED], true)) {
     $sql .= ' AND s.status = ?';
     $params[] = $status;
@@ -43,10 +23,6 @@ if ($status !== '' && in_array($status, [SALE_COMPLETED, SALE_EDITED, SALE_VOIDE
 if ($q !== '') {
     $sql .= ' AND s.receipt_number LIKE ?';
     $params[] = '%' . $q . '%';
-}
-if ($admin && $cashierId > 0) {
-    $sql .= ' AND s.cashier_user_id = ?';
-    $params[] = $cashierId;
 }
 if ($from !== '') {
     $sql .= ' AND DATE(s.sale_datetime) >= ?';
@@ -77,7 +53,7 @@ require __DIR__ . '/../../includes/header.php';
 <div class="card mb-3">
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end">
-            <div class="<?= $admin ? 'col-md-2' : 'col-md-3' ?>">
+            <div class="col-md-3">
                 <label class="form-label"><?= e(__('Search receipt #')) ?></label>
                 <input type="text" name="q" class="form-control" value="<?= e($q) ?>" placeholder="<?= e(__('Receipt #')) ?>">
             </div>
@@ -90,17 +66,6 @@ require __DIR__ . '/../../includes/header.php';
                     <?php endforeach; ?>
                 </select>
             </div>
-            <?php if ($admin): ?>
-                <div class="col-md-2">
-                    <label class="form-label"><?= e(__('Cashier')) ?></label>
-                    <select name="cashier_id" class="form-select">
-                        <option value="0"><?= e(__('All cashiers')) ?></option>
-                        <?php foreach ($cashiers as $cashier): ?>
-                            <option value="<?= (int) $cashier['id'] ?>" <?= $cashierId === (int) $cashier['id'] ? 'selected' : '' ?>><?= e($cashier['full_name']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-            <?php endif; ?>
             <div class="col-md-2">
                 <label class="form-label"><?= e(__('From')) ?></label>
                 <input type="date" name="from" class="form-control" value="<?= e($from) ?>">
@@ -109,7 +74,7 @@ require __DIR__ . '/../../includes/header.php';
                 <label class="form-label"><?= e(__('To')) ?></label>
                 <input type="date" name="to" class="form-control" value="<?= e($to) ?>">
             </div>
-            <div class="<?= $admin ? 'col-md-2' : 'col-md-3' ?> d-flex gap-2">
+            <div class="col-md-3 d-flex gap-2">
                 <button type="submit" class="btn btn-outline-primary btn-invert-hover flex-fill"><?= e(__('Filter')) ?></button>
                 <a href="<?= e(base_url('modules/sales/history.php')) ?>" class="btn btn-outline-secondary btn-invert-hover"><?= e(__('Reset')) ?></a>
             </div>
@@ -125,7 +90,6 @@ require __DIR__ . '/../../includes/header.php';
                     <tr>
                         <th><?= e(__('Receipt #')) ?></th>
                         <th><?= e(__('Date/Time')) ?></th>
-                        <th><?= e(__('Cashier')) ?></th>
                         <th><?= e(__('Total')) ?></th>
                         <th><?= e(__('Status')) ?></th>
                         <th class="text-center">Actions</th>
@@ -133,7 +97,7 @@ require __DIR__ . '/../../includes/header.php';
                 </thead>
                 <tbody>
                 <?php if (!$sales): ?>
-                    <tr><td colspan="6" class="text-center text-muted py-4">No sales found.</td></tr>
+                    <tr><td colspan="5" class="text-center text-muted py-4">No sales found.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($sales as $sale): ?>
                     <?php
@@ -146,7 +110,6 @@ require __DIR__ . '/../../includes/header.php';
                     <tr>
                         <td><a href="<?= e(base_url('modules/sales/receipt.php?id=' . $sale['id'])) ?>"><?= e($sale['receipt_number']) ?></a></td>
                         <td><?= e($sale['sale_datetime']) ?></td>
-                        <td><?= e($sale['cashier_name']) ?></td>
                         <td><?= e(money($sale['total_amount'])) ?></td>
                         <td><span class="badge <?= $badge ?>"><?= e($sale['status']) ?></span></td>
                         <td class="text-center">

@@ -1,6 +1,6 @@
 -- Come N’ Meatshop Inventory Management System
 -- Phase 1: Representative sample/seed data (placeholder/demo only)
--- Import after database/schema.sql
+-- Import after come_n_meatshop_db_schema.sql.
 
 SET NAMES utf8mb4;
 SET time_zone = '+08:00';
@@ -186,6 +186,12 @@ INSERT INTO `sale_items` (`id`, `sale_id`, `product_id`, `product_name_snapshot`
 (61, 30, 1, 'Beef Brisket (Sample)', 'Beef', 'kg', 420.00, 2.000, 840.00, '2026-11-24 07:30:00', '2026-11-24 07:30:00'),
 (62, 30, 4, 'Pork Belly Slab (Sample)', 'Pork', 'kg', 390.00, 1.500, 585.00, '2026-11-24 07:30:00', '2026-11-24 07:30:00');
 
+UPDATE `sale_items`
+SET `stock_quantity_snapshot` = `quantity`,
+    `stock_unit_snapshot` = `unit_snapshot`
+WHERE `stock_quantity_snapshot` IS NULL
+   OR `stock_unit_snapshot` IS NULL;
+
 INSERT INTO `payments` (`id`, `sale_id`, `payment_method`, `amount_tendered`, `change_amount`, `reference_number`, `payment_status`, `paid_at`, `created_at`, `updated_at`) VALUES
 (1, 1, 'Cash', 900.00, 48.80, NULL, 'Paid', '2026-09-02 09:15:00', '2026-09-02 09:15:00', '2026-09-02 09:15:00'),
 (2, 2, 'GCash', 481.60, 0.00, 'GCASH-SAMPLE-0904', 'Paid', '2026-09-04 11:40:00', '2026-09-04 11:40:00', '2026-09-04 11:40:00'),
@@ -222,7 +228,7 @@ INSERT INTO `payments` (`id`, `sale_id`, `payment_method`, `amount_tendered`, `c
 -- Notifications and per-user recipient states
 -- ---------------------------------------------------------------------------
 INSERT INTO `notifications` (`id`, `notification_type`, `title`, `message`, `severity`, `module`, `related_entity_type`, `related_entity_id`, `target_role`, `action_url`, `created_by`, `created_at`) VALUES
-(5, 'sale_recorded', 'New sale recorded', 'Sale CNM-20261124-0030 was recorded by Demo Staff One.', 'success', 'sales', 'sale', '30', 'All', 'modules/sales/history.php', 2, '2026-11-24 07:30:10'),
+(5, 'sale_recorded', 'New sale recorded', 'Sale CNM-20261124-0030 was recorded.', 'success', 'sales', 'sale', '30', 'All', 'modules/sales/history.php', 2, '2026-11-24 07:30:10'),
 (6, 'sale_edited', 'Sale edited', 'Sale CNM-20261011-0013 was edited by Demo Admin Owner.', 'info', 'sales', 'sale', '13', 'Admin', 'modules/sales/history.php', 1, '2026-10-11 15:05:00'),
 (7, 'sale_voided', 'Sale voided', 'Sale CNM-20261120-0028 was voided by Demo Admin Owner.', 'warning', 'sales', 'sale', '28', 'Admin', 'modules/sales/history.php', 1, '2026-11-20 15:40:00'),
 (8, 'sale_deleted', 'Sale deleted', 'Sale CNM-20261114-0025 was deleted by Demo Admin Owner.', 'warning', 'sales', 'sale', '25', 'Admin', 'modules/sales/history.php', 1, '2026-11-14 18:00:00'),

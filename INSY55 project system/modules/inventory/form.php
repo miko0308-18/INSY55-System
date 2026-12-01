@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth_check.php';
+require_once __DIR__ . '/../../includes/product_units.php';
 require_admin();
 
 $id = (int) get('id', 0);
@@ -17,6 +18,9 @@ $product = [
     'description' => '',
     'price' => '0.00',
     'unit' => 'kg',
+    'pieces_per_pack' => '',
+    'tray_quantity' => '',
+    'tray_unit' => '',
     'stock_quantity' => '0',
     'min_stock_level' => (string) DEFAULT_MIN_STOCK_LEVEL,
     'barcode' => '',
@@ -31,6 +35,9 @@ $editableFields = [
     'description',
     'price',
     'unit',
+    'pieces_per_pack',
+    'tray_quantity',
+    'tray_unit',
     'min_stock_level',
     'image_path',
     'barcode',
@@ -102,7 +109,10 @@ if (request_method() === 'POST') {
         'meat_type' => $selectedCategory['name'] ?? '',
         'description' => trim((string) post('description')),
         'price' => (float) post('price', 0),
-        'unit' => (string) post('unit', 'kg'),
+        'unit' => $isEdit ? (string) $product['unit'] : (string) post('unit', 'kg'),
+        'pieces_per_pack' => null,
+        'tray_quantity' => null,
+        'tray_unit' => null,
         'stock_quantity' => (float) post('stock_quantity', 0),
         'min_stock_level' => (float) post('min_stock_level', DEFAULT_MIN_STOCK_LEVEL),
         'barcode' => trim((string) post('barcode')) ?: null,
@@ -115,7 +125,71 @@ if (request_method() === 'POST') {
     if ($selectedCategory === null) $errors[] = 'Please select a valid product category.';
     if ($data['price'] < 0) $errors[] = 'Price cannot be negative.';
     if ($data['stock_quantity'] < 0) $errors[] = 'Stock cannot be negative.';
-    if (!in_array($data['unit'], PRODUCT_UNITS, true)) $data['unit'] = 'kg';
+    if (!in_array($data['unit'], PRODUCT_UNITS, true)) {
+        $errors[] = 'Please select a valid stock unit.';
+        $data['unit'] = 'kg';
+    }
+
+    $piecesPerPackValue = post('pieces_per_pack', '');
+    $trayQuantityValue = post('tray_quantity', '');
+    $trayUnitValue = post('tray_unit', '');
+    if (!is_scalar($piecesPerPackValue) || !is_scalar($trayQuantityValue) || !is_scalar($trayUnitValue)) {
+        $errors[] = 'Packaging conversion settings are invalid.';
+    }
+    $piecesPerPackInput = is_scalar($piecesPerPackValue) ? trim((string) $piecesPerPackValue) : '';
+    if ($data['unit'] !== 'kg' && $piecesPerPackInput !== '') {
+        $piecesPerPack = filter_var($piecesPerPackInput, FILTER_VALIDATE_INT);
+        if ($piecesPerPack === false || $piecesPerPack < 1) {
+            $errors[] = 'Pieces per pack must be a whole number greater than zero.';
+        } else {
+            $data['pieces_per_pack'] = $piecesPerPack;
+        }
+    }
+
+    $trayQuantityInput = is_scalar($trayQuantityValue) ? trim((string) $trayQuantityValue) : '';
+    $trayUnitInput = is_scalar($trayUnitValue) ? trim((string) $trayUnitValue) : '';
+    if ($trayQuantityInput !== '') {
+        if (
+            !preg_match('/^\d+(?:\.\d{1,3})?$/', $trayQuantityInput)
+            || !is_finite((float) $trayQuantityInput)
+            || (float) $trayQuantityInput <= 0
+            || (float) $trayQuantityInput > 999999999.999
+        ) {
+            $errors[] = 'Tray contents must be a positive number with up to 3 decimal places.';
+        } else {
+            $data['tray_quantity'] = (float) $trayQuantityInput;
+        }
+
+        $allowedTrayUnits = $data['unit'] === 'kg'
+            ? ['kg']
+            : ($data['unit'] === 'tray' ? ['kg', 'piece', 'pack'] : ['piece', 'pack']);
+        if (!in_array($trayUnitInput, $allowedTrayUnits, true)) {
+            $errors[] = 'Please select a compatible unit for the tray contents.';
+        } else {
+            $data['tray_unit'] = $trayUnitInput;
+        }
+        if (
+            in_array($data['tray_unit'], ['piece', 'pack'], true)
+            && $data['tray_quantity'] !== null
+            && floor($data['tray_quantity']) !== $data['tray_quantity']
+        ) {
+            $errors[] = 'Tray contents measured in pieces or packs must be a whole number.';
+        }
+
+        if (
+            $data['tray_unit'] === 'pack'
+            && in_array($data['unit'], ['piece', 'tray'], true)
+            && $data['pieces_per_pack'] === null
+        ) {
+            $errors[] = 'Set the pieces per pack before using packs in this tray conversion.';
+        }
+        if ($data['unit'] === 'pack' && $data['tray_unit'] === 'piece' && $data['pieces_per_pack'] === null) {
+            $errors[] = 'Set the pieces per pack before using pieces in this tray conversion.';
+        }
+        if ($data['unit'] === 'tray' && $data['tray_unit'] === 'kg' && $data['pieces_per_pack'] !== null) {
+            $errors[] = 'A tray measured in kilograms cannot also use piece-per-pack settings.';
+        }
+    }
     if (!$isEdit && empty($_FILES['image']['name'])) $errors[] = 'Product image is required.';
 
     $imagePath = $product['image_path'] ?? 'assets/images/placeholders/product-placeholder.svg';
@@ -145,7 +219,7 @@ if (request_method() === 'POST') {
         if ($isEdit) {
             $pdo->beginTransaction();
             $lock = $pdo->prepare(
-                'SELECT category_id, name, meat_type, description, price, unit, min_stock_level, image_path, barcode, supplier, status
+                'SELECT category_id, name, meat_type, description, price, unit, pieces_per_pack, tray_quantity, tray_unit, min_stock_level, image_path, barcode, supplier, status
                  FROM products WHERE id = ? FOR UPDATE'
             );
             $lock->execute([$id]);
@@ -180,10 +254,10 @@ if (request_method() === 'POST') {
                 redirect('modules/inventory/form.php?id=' . $id);
             }
 
-            $sql = 'UPDATE products SET category_id=?, name=?, meat_type=?, description=?, price=?, unit=?, min_stock_level=?, image_path=?, barcode=?, supplier=?, status=?, updated_by=?, updated_at=NOW() WHERE id=?';
+            $sql = 'UPDATE products SET category_id=?, name=?, meat_type=?, description=?, price=?, unit=?, pieces_per_pack=?, tray_quantity=?, tray_unit=?, min_stock_level=?, image_path=?, barcode=?, supplier=?, status=?, updated_by=?, updated_at=NOW() WHERE id=?';
             $pdo->prepare($sql)->execute([
                 $data['category_id'], $data['name'], $data['meat_type'] ?: null, $data['description'] ?: null,
-                $data['price'], $data['unit'], $data['min_stock_level'],
+                $data['price'], $data['unit'], $data['pieces_per_pack'], $data['tray_quantity'], $data['tray_unit'], $data['min_stock_level'],
                 $imagePath, $data['barcode'], $data['supplier'], $data['status'], current_user()['id'], $id,
             ]);
             $pdo->commit();
@@ -191,11 +265,11 @@ if (request_method() === 'POST') {
             log_activity('product_update', 'inventory', 'Updated product', 'product', $id, null, $data);
             flash('success', 'Product updated.');
         } else {
-            $sql = 'INSERT INTO products (category_id, name, meat_type, description, price, unit, stock_quantity, min_stock_level, image_path, barcode, supplier, status, created_by, updated_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+            $sql = 'INSERT INTO products (category_id, name, meat_type, description, price, unit, pieces_per_pack, tray_quantity, tray_unit, stock_quantity, min_stock_level, image_path, barcode, supplier, status, created_by, updated_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
             $pdo->prepare($sql)->execute([
                 $data['category_id'], $data['name'], $data['meat_type'] ?: null, $data['description'] ?: null,
-                $data['price'], $data['unit'], $data['stock_quantity'], $data['min_stock_level'],
+                $data['price'], $data['unit'], $data['pieces_per_pack'], $data['tray_quantity'], $data['tray_unit'], $data['stock_quantity'], $data['min_stock_level'],
                 $imagePath, $data['barcode'], $data['supplier'], $data['status'], current_user()['id'], current_user()['id'],
             ]);
             $newId = (int) $pdo->lastInsertId();
@@ -216,6 +290,7 @@ if (request_method() === 'POST') {
     $product['image_path'] = $imagePath;
 }
 
+    $defaultTrayUnit = $product['tray_unit'] ?: ($product['unit'] === 'kg' ? 'kg' : ($product['unit'] === 'tray' ? 'piece' : $product['unit']));
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
@@ -258,11 +333,34 @@ require __DIR__ . '/../../includes/header.php';
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Unit</label>
-                    <select name="unit" class="form-select">
+                    <select <?= $isEdit ? 'disabled' : 'name="unit"' ?> id="productUnit" class="form-select">
                         <?php foreach (PRODUCT_UNITS as $unit): ?>
                             <option value="<?= $unit ?>" <?= $product['unit'] === $unit ? 'selected' : '' ?>><?= $unit ?></option>
                         <?php endforeach; ?>
                     </select>
+                    <?php if ($isEdit): ?>
+                        <input type="hidden" name="unit" value="<?= e($product['unit']) ?>">
+                        <div class="form-text">The stock unit is set when the product is created and cannot be changed later.</div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-md-3" id="piecesPerPackWrap">
+                    <label class="form-label" for="piecesPerPack">Pieces per pack (optional)</label>
+                    <input type="number" step="1" min="1" id="piecesPerPack" name="pieces_per_pack" class="form-control" value="<?= e((string) ($product['pieces_per_pack'] ?? '')) ?>">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="trayQuantity">Tray contains (optional)</label>
+                    <input type="number" step="0.001" min="0.001" id="trayQuantity" name="tray_quantity" class="form-control" value="<?= e((string) ($product['tray_quantity'] ?? '')) ?>">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="trayUnit">Tray content unit</label>
+                    <select name="tray_unit" id="trayUnit" class="form-select" data-selected="<?= e($defaultTrayUnit) ?>">
+                        <?php foreach (['kg', 'piece', 'pack'] as $trayUnit): ?>
+                            <option value="<?= e($trayUnit) ?>" <?= $defaultTrayUnit === $trayUnit ? 'selected' : '' ?>><?= e($trayUnit) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <div class="form-text">Stock stays in the selected product unit. These settings let sales and stock adjustments convert packs or trays accurately.</div>
                 </div>
                 <?php if (!$isEdit): ?>
                 <div class="col-md-3">
@@ -302,4 +400,40 @@ require __DIR__ . '/../../includes/header.php';
         </form>
     </div>
 </div>
+<script>
+(() => {
+    const baseUnit = document.getElementById('productUnit');
+    const piecesWrap = document.getElementById('piecesPerPackWrap');
+    const piecesInput = document.getElementById('piecesPerPack');
+    const trayUnit = document.getElementById('trayUnit');
+    const trayQuantity = document.getElementById('trayQuantity');
+    if (!baseUnit || !piecesWrap || !piecesInput || !trayUnit || !trayQuantity) return;
+
+    function updateConversionFields() {
+        const unit = baseUnit.value;
+        const allowed = unit === 'kg' ? ['kg'] : (unit === 'tray' ? ['kg', 'piece', 'pack'] : ['piece', 'pack']);
+        const current = trayUnit.value || trayUnit.dataset.selected;
+        trayUnit.replaceChildren();
+        allowed.forEach((value) => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = value;
+            trayUnit.appendChild(option);
+        });
+        trayUnit.value = allowed.includes(current) ? current : (unit === 'kg' ? 'kg' : (unit === 'tray' ? 'piece' : unit));
+        trayUnit.dataset.selected = trayUnit.value;
+        trayQuantity.step = trayUnit.value === 'kg' ? '0.001' : '1';
+
+        const canUsePacks = unit !== 'kg' && !(unit === 'tray' && trayUnit.value === 'kg' && trayQuantity.value !== '');
+        piecesWrap.hidden = !canUsePacks;
+        piecesInput.disabled = !canUsePacks;
+        if (!canUsePacks) piecesInput.value = '';
+    }
+
+    baseUnit.addEventListener('change', updateConversionFields);
+    trayUnit.addEventListener('change', updateConversionFields);
+    trayQuantity.addEventListener('input', updateConversionFields);
+    updateConversionFields();
+})();
+</script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

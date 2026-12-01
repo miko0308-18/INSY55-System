@@ -28,9 +28,8 @@ Give a short overview of the intended benefit: keeping inventory and sales infor
 
 Briefly explain that access depends on the signed-in role:
 
-- **Staff:** can record sales and view their own sales history.
-- **Admin/Owner:** can view staff sales history and access management features, but cannot record a sale as cashier.
-- The cashier filter in Admin sales history is for staff cashiers only.
+- **Staff:** can review inventory and reduce stock; prices and sales are not visible.
+- **Admin/Owner:** can record and view sales, manage inventory, and access administrative features.
 
 Do not dwell on implementation details such as table names or PHP code unless the client asks.
 
@@ -38,26 +37,23 @@ Do not dwell on implementation details such as table names or PHP code unless th
 
 Sign in as Admin/Owner and show:
 
-1. Dashboard sales and inventory summaries.
+1. Dashboard sales and inventory summaries, including the larger welcome heading and **Dashboard (Admin)** navigation label.
 2. Low-stock indicators.
 3. Inventory and staff-management areas, if relevant to the client.
-4. Sales History, emphasizing that it is for reviewing staff sales and does not provide a Record Sale option.
-5. The staff-only cashier filter.
+4. Sales, including recording a sale and reviewing all sales in history.
 
 If showing sale correction or void/delete controls, explain that these are administrative actions and should be used with care because they affect records and may restore stock.
 
-### 4. Show the Staff sales workflow (3–4 minutes)
+### 4. Show the Staff inventory workflow (3–4 minutes)
 
 Sign in as Staff and demonstrate:
 
-1. Sales has both **Record Sale** and **Sales History**.
-2. Start a sale using a demo product with sufficient stock.
-3. Enter quantities and payment details; point out that totals and change are calculated.
-4. Review the sale before confirming it.
-5. Confirm only if the demo environment is safe for a real test transaction.
-6. Show the resulting receipt and the staff member’s history.
+1. Staff Dashboard shows active products and low-stock alerts only.
+2. Inventory hides prices and provides a **Reduce Stock** action.
+3. Reduce a demo product by a safe amount and show the updated stock.
+4. Open Notifications and show low-stock/out-of-stock alerts only.
 
-Explain that stock is checked before a sale is saved and is reduced when the sale is confirmed. Do not use a product with limited or real operational stock for a demonstration.
+Explain that stock cannot be reduced below zero. Staff cannot access Sales; only Admin/Owner can record or view sales.
 
 ### 5. Show inventory and reporting (2–3 minutes)
 
@@ -69,7 +65,7 @@ Clarify that browser printing provides the current PDF workflow, and downloaded 
 
 Ask focused questions:
 
-- Does the staff sales workflow match how cashiers currently work?
+- Does the staff inventory workflow match how staff currently work?
 - Are the inventory details and low-stock warnings useful?
 - Which sales or inventory reports matter most?
 - Are there approval or audit steps that should be added?
@@ -79,7 +75,8 @@ Record requested changes and confirm which are requirements versus future enhanc
 
 ## Key points to communicate
 
-- Sales are recorded by Staff accounts; Admin/Owner accounts review staff sales history.
+- Sales are recorded and viewed only by Admin/Owner accounts.
+- Staff sees no sales totals/history or inventory prices, and receives only stock alerts.
 - A confirmed sale updates stock and creates a receipt/history record.
 - Product and staff management are intended for authorized administrators.
 - Notifications and reports help users review store activity.

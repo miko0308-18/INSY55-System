@@ -16,12 +16,12 @@ If you use a Laragon virtual host/pretty URL (e.g. `http://cursor-project-system
 ## 3. Database setup (phpMyAdmin / MySQL)
 1. In Laragon, click **Start All** (or ensure Apache/Nginx and MySQL are running).
 2. Open your DB tool from Laragon: **phpMyAdmin** (`http://localhost/phpmyadmin`, if enabled) or **HeidiSQL** (Laragon → Database).
-3. Create/import the database `come_n_meatshop_db`:
-   - **Option A (recommended):** Import `database/come_n_meatshop_db_schema.sql`, then import `database/come_n_meatshop_db_sample_data.sql`.
-   - **Option B:** Run schema first, then generate sample data via Python: `python python/generate_sample_data.py --output database/come_n_meatshop_db_sample_data_generated.sql` and import it.
+3. Import the two included SQL files into `come_n_meatshop_db`, in this order:
+   - `database/come_n_meatshop_db_schema.sql`
+   - `database/come_n_meatshop_db_sample_data.sql`
 4. Confirm tables exist (users, roles, products, sales, notifications, backups, etc.).
 
-For this version, create a fresh database and import the updated schema and sample data; do not reuse the previous database.
+The schema creates `come_n_meatshop_db` if needed and includes the current product unit-conversion and sale stock-snapshot fields. For a clean rebuild, back up any data you need first; importing the schema drops and recreates the existing tables. No separate migration file is required.
 
 ### Database configuration (PHP)
 Edit `config/database.php` if your MySQL credentials differ (Laragon defaults usually match):
@@ -62,10 +62,6 @@ Python scripts connect to the **same MySQL database** used by PHP.
    ```
 
 ### Script usage
-- **Sample data (SQL generator):**
-  ```bash
-  python generate_sample_data.py --output ..\database\come_n_meatshop_db_sample_data_generated.sql
-  ```
 - **Sales report (CSV/Excel/HTML):**
   ```bash
   python generate_sales_report.py --from 2026-01-01 --to 2026-12-31 --format csv --output sales_report.csv

@@ -2,12 +2,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth_check.php';
+require_admin();
 require_once __DIR__ . '/sales_helper.php';
 
 $editId = (int) get('id', 0);
 $editing = null;
 if ($editId === 0 && !can_record_sales()) {
-    flash('error', 'Only Staff can record sales.');
+    flash('error', 'Only Admin can record sales.');
     redirect('modules/sales/history.php');
 }
 if ($editId > 0) {
@@ -19,8 +20,16 @@ if ($editId > 0) {
 }
 
 $pageTitle = page_title($editing ? 'Edit Sale' : __('Record Sale'));
-$products = fetch_active_products_for_sale();
-$extraScripts = ['assets/js/sales.js'];
+$editStockCredits = [];
+if ($editing) {
+    foreach ($editing['items'] as $item) {
+        $productId = (int) $item['product_id'];
+        $editStockCredits[$productId] = ($editStockCredits[$productId] ?? 0)
+            + (float) ($item['stock_quantity_snapshot'] ?? $item['quantity']);
+    }
+}
+$products = fetch_active_products_for_sale(array_keys($editStockCredits));
+$extraScripts = ['assets/js/sales.js?v=' . filemtime(__DIR__ . '/../../assets/js/sales.js')];
 
 if (request_method() === 'POST') {
     require_csrf();
@@ -67,7 +76,7 @@ require __DIR__ . '/../../includes/header.php';
         <h1><?= e($editing ? 'Edit Sale' : __('Record Sale')) ?></h1>
         <p class="subtitle">Select products, enter quantities, then review before saving</p>
     </div>
-    <a class="btn btn-outline-secondary" href="<?= e(base_url('modules/sales/history.php')) ?>"><?= e(__('Sales History')) ?></a>
+    <a class="btn btn-outline-secondary btn-invert-hover" href="<?= e(base_url('modules/sales/history.php')) ?>"><?= e(__('Sales History')) ?></a>
 </div>
 
 <form method="post" id="saleForm">
@@ -80,53 +89,76 @@ require __DIR__ . '/../../includes/header.php';
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h2 class="h6 mb-0">Line items</h2>
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="addLineBtn"><i class="bi bi-plus"></i> Add item</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-invert-hover" id="addLineBtn"><i class="bi bi-plus"></i> Add item</button>
                     </div>
                     <div id="saleLines">
                         <?php if ($editing): foreach ($editing['items'] as $item): ?>
-                            <div class="row g-2 align-items-end sale-line mb-2">
-                                <div class="col-md-7">
+                            <div class="row g-2 align-items-end sale-line mb-2"
+                                data-initial-unit="<?= e($item['unit_snapshot']) ?>"
+                                data-initial-stock-quantity="<?= e((string) ($item['stock_quantity_snapshot'] ?? '')) ?>">
+                                <div class="col-md-5">
                                     <label class="form-label">Product</label>
-                                    <select name="product_id[]" class="form-select product-select" required>
+                                    <div class="position-relative product-autocomplete">
+                                        <input type="search" class="form-control product-search" placeholder="Search products..." aria-label="Search products" autocomplete="off" required>
+                                        <div class="list-group product-suggestions" role="listbox" hidden></div>
+                                    </div>
+                                    <select name="product_id[]" class="product-select" aria-hidden="true" tabindex="-1" hidden>
                                         <option value="">Select product</option>
                                         <?php foreach ($products as $p): ?>
                                             <option value="<?= (int) $p['id'] ?>"
                                                 data-price="<?= e($p['price']) ?>"
-                                                data-stock="<?= e($p['stock_quantity']) ?>"
-                                                data-unit="<?= e($p['unit']) ?>"
+                                                data-stock="<?= e((string) ((float) $p['stock_quantity'] + (float) ($editStockCredits[(int) $p['id']] ?? 0))) ?>"
+                                                data-base-unit="<?= e($p['unit']) ?>"
+                                                data-unit-factors="<?= e(json_encode(product_unit_conversion_factors($p), JSON_THROW_ON_ERROR)) ?>"
                                                 <?= (int) $item['product_id'] === (int) $p['id'] ? 'selected' : '' ?>>
                                                 <?= e($p['name'] . ' (' . $p['stock_quantity'] . ' ' . $p['unit'] . ')') ?>
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-2">
                                     <label class="form-label">Qty</label>
                                     <input type="number" step="0.001" min="0.001" name="quantity[]" class="form-control qty-input" value="<?= e($item['quantity']) ?>" required>
                                 </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Unit</label>
+                                    <select name="unit[]" class="form-select unit-select" required>
+                                        <option value="">Select unit</option>
+                                    </select>
+                                </div>
                                 <div class="col-md-2">
-                                    <button type="button" class="btn btn-outline-danger w-100 remove-line">&times;</button>
+                                    <button type="button" class="btn btn-outline-danger btn-invert-hover w-100 remove-line"><?= e(__('Remove')) ?></button>
                                 </div>
                             </div>
                         <?php endforeach; else: ?>
                             <div class="row g-2 align-items-end sale-line mb-2">
-                                <div class="col-md-7">
+                                <div class="col-md-5">
                                     <label class="form-label">Product</label>
-                                    <select name="product_id[]" class="form-select product-select" required>
+                                    <div class="position-relative product-autocomplete">
+                                        <input type="search" class="form-control product-search" placeholder="Search products..." aria-label="Search products" autocomplete="off" required>
+                                        <div class="list-group product-suggestions" role="listbox" hidden></div>
+                                    </div>
+                                    <select name="product_id[]" class="product-select" aria-hidden="true" tabindex="-1" hidden>
                                         <option value="">Select product</option>
                                         <?php foreach ($products as $p): ?>
-                                            <option value="<?= (int) $p['id'] ?>" data-price="<?= e($p['price']) ?>" data-stock="<?= e($p['stock_quantity']) ?>" data-unit="<?= e($p['unit']) ?>">
+                                            <option value="<?= (int) $p['id'] ?>" data-price="<?= e($p['price']) ?>" data-stock="<?= e($p['stock_quantity']) ?>" data-base-unit="<?= e($p['unit']) ?>" data-unit-factors="<?= e(json_encode(product_unit_conversion_factors($p), JSON_THROW_ON_ERROR)) ?>">
                                                 <?= e($p['name'] . ' (' . $p['stock_quantity'] . ' ' . $p['unit'] . ')') ?>
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-2">
                                     <label class="form-label">Qty</label>
                                     <input type="number" step="0.001" min="0.001" name="quantity[]" class="form-control qty-input" value="1" required>
                                 </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Unit</label>
+                                    <select name="unit[]" class="form-select unit-select" required disabled>
+                                        <option value="">Select unit</option>
+                                    </select>
+                                </div>
                                 <div class="col-md-2">
-                                    <button type="button" class="btn btn-outline-danger w-100 remove-line">&times;</button>
+                                    <button type="button" class="btn btn-outline-danger btn-invert-hover w-100 remove-line"><?= e(__('Remove')) ?></button>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -162,23 +194,33 @@ require __DIR__ . '/../../includes/header.php';
 
 <template id="saleLineTemplate">
     <div class="row g-2 align-items-end sale-line mb-2">
-        <div class="col-md-7">
+        <div class="col-md-5">
             <label class="form-label">Product</label>
-            <select name="product_id[]" class="form-select product-select" required>
+            <div class="position-relative product-autocomplete">
+                <input type="search" class="form-control product-search" placeholder="Search products..." aria-label="Search products" autocomplete="off" required>
+                <div class="list-group product-suggestions" role="listbox" hidden></div>
+            </div>
+            <select name="product_id[]" class="product-select" aria-hidden="true" tabindex="-1" hidden>
                 <option value="">Select product</option>
                 <?php foreach ($products as $p): ?>
-                    <option value="<?= (int) $p['id'] ?>" data-price="<?= e($p['price']) ?>" data-stock="<?= e($p['stock_quantity']) ?>" data-unit="<?= e($p['unit']) ?>">
+                    <option value="<?= (int) $p['id'] ?>" data-price="<?= e($p['price']) ?>" data-stock="<?= e($p['stock_quantity']) ?>" data-base-unit="<?= e($p['unit']) ?>" data-unit-factors="<?= e(json_encode(product_unit_conversion_factors($p), JSON_THROW_ON_ERROR)) ?>">
                         <?= e($p['name'] . ' (' . $p['stock_quantity'] . ' ' . $p['unit'] . ')') ?>
                     </option>
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label">Qty</label>
             <input type="number" step="0.001" min="0.001" name="quantity[]" class="form-control qty-input" value="1" required>
         </div>
+        <div class="col-md-3">
+            <label class="form-label">Unit</label>
+            <select name="unit[]" class="form-select unit-select" required disabled>
+                <option value="">Select unit</option>
+            </select>
+        </div>
         <div class="col-md-2">
-            <button type="button" class="btn btn-outline-danger w-100 remove-line">&times;</button>
+            <button type="button" class="btn btn-outline-danger btn-invert-hover w-100 remove-line"><?= e(__('Remove')) ?></button>
         </div>
     </div>
 </template>

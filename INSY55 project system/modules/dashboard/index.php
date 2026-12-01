@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../includes/auth_check.php';
 
 $pageTitle = page_title(__('Dashboard'));
 $pdo = db();
+$admin = is_admin();
 
 try {
     check_inventory_alerts();
@@ -12,23 +13,30 @@ try {
     // Alerts are best-effort
 }
 
-$todaySales = $pdo->query(
-    "SELECT COALESCE(SUM(total_amount),0) AS total, COUNT(*) AS txn
-     FROM sales WHERE DATE(sale_datetime) = CURDATE() AND status IN ('Completed','Edited')"
-)->fetch();
+$todaySales = $monthSales = ['total' => 0, 'txn' => 0];
+$recentSales = [];
+if ($admin) {
+    $todaySales = $pdo->query(
+        "SELECT COALESCE(SUM(total_amount),0) AS total, COUNT(*) AS txn
+         FROM sales WHERE DATE(sale_datetime) = CURDATE() AND status IN ('Completed','Edited')"
+    )->fetch();
 
-$monthSales = $pdo->query(
-    "SELECT COALESCE(SUM(total_amount),0) AS total, COUNT(*) AS txn
-     FROM sales WHERE YEAR(sale_datetime)=YEAR(CURDATE()) AND MONTH(sale_datetime)=MONTH(CURDATE())
-       AND status IN ('Completed','Edited')"
-)->fetch();
+    $monthSales = $pdo->query(
+        "SELECT COALESCE(SUM(total_amount),0) AS total, COUNT(*) AS txn
+         FROM sales WHERE YEAR(sale_datetime)=YEAR(CURDATE()) AND MONTH(sale_datetime)=MONTH(CURDATE())
+           AND status IN ('Completed','Edited')"
+    )->fetch();
+}
 
+$inventoryValueSelect = $admin
+    ? ", COALESCE(SUM(CASE WHEN status='Active' THEN stock_quantity * price ELSE 0 END),0) AS inventory_value"
+    : '';
 $inventory = $pdo->query(
     "SELECT
         SUM(status='Active') AS active_count,
         SUM(status='Active' AND stock_quantity <= 0) AS out_count,
-        SUM(status='Active' AND stock_quantity > 0 AND stock_quantity <= min_stock_level) AS low_count,
-        COALESCE(SUM(CASE WHEN status='Active' THEN stock_quantity * price ELSE 0 END),0) AS inventory_value
+        SUM(status='Active' AND stock_quantity > 0 AND stock_quantity <= min_stock_level) AS low_count
+        $inventoryValueSelect
      FROM products"
 )->fetch();
 
@@ -47,24 +55,26 @@ $dashboardStockStatus = $outOfStockCount > 0
         ? ['level' => 'warning', 'icon' => 'bi-exclamation-circle-fill']
         : ['level' => 'healthy', 'icon' => 'bi-check-circle-fill']);
 
-$recentSales = $pdo->query(
-    "SELECT s.receipt_number, s.sale_datetime, s.total_amount, s.status, u.full_name
-     FROM sales s
-     INNER JOIN users u ON u.id = s.cashier_user_id
-     WHERE s.status IN ('Completed','Edited')
-     ORDER BY s.sale_datetime DESC LIMIT 8"
-)->fetchAll();
+if ($admin) {
+    $recentSales = $pdo->query(
+        "SELECT s.receipt_number, s.sale_datetime, s.total_amount, s.status
+         FROM sales s
+         WHERE s.status IN ('Completed','Edited')
+         ORDER BY s.sale_datetime DESC LIMIT 8"
+    )->fetchAll();
+}
 
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
     <div>
-        <h1><?= e(__('Welcome back')) ?>, <?= e(current_user()['full_name']) ?></h1>
+        <h1 class="dashboard-welcome-title"><?= e(__('Welcome back')) ?>, <?= e(current_user()['full_name']) ?></h1>
         <p class="subtitle"><?= e(__("Here's today's store overview.")) ?></p>
     </div>
 </div>
 
 <div class="row g-3 mb-4 dashboard-stats">
+    <?php if ($admin): ?>
     <div class="col-6 col-lg-3">
         <div class="stats-card d-flex justify-content-between align-items-start">
             <div>
@@ -85,17 +95,18 @@ require __DIR__ . '/../../includes/header.php';
             <div class="icon-box"><i class="bi bi-graph-up-arrow"></i></div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <?php endif; ?>
+    <div class="col-6 col-lg-<?= $admin ? '3' : '6' ?>">
         <div class="stats-card d-flex justify-content-between align-items-start">
             <div>
                 <div class="label"><?= e(__('Active Products')) ?></div>
                 <div class="value"><?= (int) $inventory['active_count'] ?></div>
-                <div class="small text-muted">Value <?= e(money($inventory['inventory_value'])) ?></div>
+                <?php if ($admin): ?><div class="small text-muted">Value <?= e(money($inventory['inventory_value'])) ?></div><?php endif; ?>
             </div>
             <div class="icon-box"><i class="bi bi-box-seam"></i></div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg-<?= $admin ? '3' : '6' ?>">
         <div class="stats-card status-summary status-<?= e($dashboardStockStatus['level']) ?> d-flex justify-content-between align-items-start">
             <div>
                 <div class="label"><?= e(__('Low Stock Items')) ?></div>
@@ -115,7 +126,7 @@ require __DIR__ . '/../../includes/header.php';
 </div>
 
 <div class="row g-3">
-    <div class="col-lg-6">
+    <div class="<?= $admin ? 'col-lg-6' : 'col-lg-12' ?>">
         <div class="card">
             <div class="card-body">
                 <h2 class="h6 mb-3"><?= e(__('Low Stock Items')) ?></h2>
@@ -142,20 +153,20 @@ require __DIR__ . '/../../includes/header.php';
             </div>
         </div>
     </div>
+    <?php if ($admin): ?>
     <div class="col-lg-6">
         <div class="card">
             <div class="card-body">
                 <h2 class="h6 mb-3"><?= e(__('Sales History')) ?></h2>
                 <div class="table-responsive">
                     <table class="table table-sm table-hover align-middle mb-0">
-                        <thead><tr><th>Receipt</th><th>Staff</th><th>Total</th><th>When</th></tr></thead>
+                        <thead><tr><th>Receipt</th><th>Total</th><th>When</th></tr></thead>
                         <tbody>
                         <?php if (!$recentSales): ?>
-                            <tr><td colspan="4" class="text-muted"><?= e(__('No records found.')) ?></td></tr>
+                            <tr><td colspan="3" class="text-muted"><?= e(__('No records found.')) ?></td></tr>
                         <?php else: foreach ($recentSales as $sale): ?>
                             <tr>
                                 <td><?= e($sale['receipt_number']) ?></td>
-                                <td><?= e($sale['full_name']) ?></td>
                                 <td><?= e(money($sale['total_amount'])) ?></td>
                                 <td class="small text-muted"><?= e($sale['sale_datetime']) ?></td>
                             </tr>
@@ -166,5 +177,6 @@ require __DIR__ . '/../../includes/header.php';
             </div>
         </div>
     </div>
+    <?php endif; ?>
 </div>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

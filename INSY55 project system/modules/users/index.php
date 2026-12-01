@@ -32,6 +32,7 @@ $users = $stmt->fetchAll();
 
 require __DIR__ . '/../../includes/header.php';
 ?>
+<div class="users-page">
 <div class="page-header">
     <div>
         <h1><?= e(__('Users')) ?></h1>
@@ -111,4 +112,5 @@ require __DIR__ . '/../../includes/header.php';
         </table>
     </div>
 </div>
+ </div>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

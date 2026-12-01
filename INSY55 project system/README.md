@@ -37,7 +37,7 @@ After importing `database/come_n_meatshop_db_schema.sql` and `database/come_n_me
 5. Open: `http://localhost/clone/INSY55-System/INSY55%20project%20system/login.php`
 6. Log in with default Admin/Staff accounts. If you use a Laragon virtual host/pretty URL, update `base_url` in `config/app.php` to match.
 
-To rebuild an existing database, back it up first, then import the schema and sample-data files in order. The schema drops and recreates the existing tables.
+To rebuild an existing database, back it up first, then import the two SQL files in order. The schema includes the current product unit-conversion and sale stock-snapshot fields, and drops/recreates existing tables; no separate migration file is needed.
 
 See [SETUP_INSTRUCTIONS.md](SETUP_INSTRUCTIONS.md) for details, Python setup, and troubleshooting.
 

@@ -20,11 +20,12 @@ $severityStatuses = [
 
 require __DIR__ . '/../../includes/header.php';
 ?>
+<div class="notifications-page">
 <div class="page-header">
     <div>
         <h1><?= e(__('Notifications')) ?></h1>
         <p class="subtitle">Role-specific in-app alerts and notification history</p>
-    </div>
+</div>
     <div class="d-flex gap-2">
         <form method="post" action="<?= e(base_url('modules/notifications/actions.php')) ?>">
             <?= csrf_field() ?>
@@ -41,9 +42,9 @@ require __DIR__ . '/../../includes/header.php';
 
 <div class="card mb-3">
     <div class="card-body d-flex gap-2 flex-wrap">
-        <a class="btn btn-sm btn-invert-hover <?= $filter === 'all' ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=all')) ?>">All</a>
-        <a class="btn btn-sm btn-invert-hover <?= $filter === 'unread' ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=unread')) ?>">Unread</a>
-        <a class="btn btn-sm btn-invert-hover <?= $filter === 'read' ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=read')) ?>">Read</a>
+        <a class="btn btn-sm btn-invert-hover notification-filter <?= $filter === 'all' ? 'btn-primary is-active' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=all')) ?>" <?= $filter === 'all' ? 'aria-current="page"' : '' ?>>All</a>
+        <a class="btn btn-sm btn-invert-hover notification-filter <?= $filter === 'unread' ? 'btn-primary is-active' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=unread')) ?>" <?= $filter === 'unread' ? 'aria-current="page"' : '' ?>>Unread</a>
+        <a class="btn btn-sm btn-invert-hover notification-filter <?= $filter === 'read' ? 'btn-primary is-active' : 'btn-outline-primary' ?>" href="<?= e(base_url('modules/notifications/index.php?filter=read')) ?>" <?= $filter === 'read' ? 'aria-current="page"' : '' ?>>Read</a>
     </div>
 </div>
 
@@ -60,6 +61,13 @@ require __DIR__ . '/../../includes/header.php';
                 $severityStatus['label'] = __('Out of Stock');
             }
             $isRead = (int) ($n['is_read'] ?? 0) === 1;
+            $message = (string) $n['message'];
+            if (($n['notification_type'] ?? '') === 'sale_recorded') {
+                $recordedByPosition = strpos($message, ' was recorded by ');
+                if ($recordedByPosition !== false) {
+                    $message = substr($message, 0, $recordedByPosition) . ' was recorded.';
+                }
+            }
             ?>
             <div class="list-group-item notification-item status-<?= e($severityStatus['level']) ?> <?= $isRead ? '' : 'notification-unread' ?>">
                 <div class="d-flex justify-content-between align-items-start gap-3">
@@ -72,7 +80,7 @@ require __DIR__ . '/../../includes/header.php';
                             <strong><?= e($n['title']) ?></strong>
                             <?php if (!$isRead): ?><span class="status-chip status-info"><?= e(__('New')) ?></span><?php endif; ?>
                         </div>
-                        <div class="text-muted small mb-1"><?= e($n['message']) ?></div>
+                        <div class="text-muted small mb-1"><?= e($message) ?></div>
                         <div class="text-muted small"><?= e($n['notified_at'] ?? '') ?> · <?= e($n['notification_type'] ?? '') ?></div>
                         <?php if (!empty($n['action_url'])): ?>
                             <a class="small" href="<?= e(base_url('modules/notifications/open.php?id=' . (int) $n['notification_id'])) ?>">Open alert</a>
@@ -100,4 +108,5 @@ require __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
+ </div>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

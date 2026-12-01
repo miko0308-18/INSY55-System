@@ -18,6 +18,7 @@ try {
 
 require __DIR__ . '/../../includes/header.php';
 ?>
+<div class="backup-restore-page">
 <div class="page-header">
     <div>
         <h1><?= e(__('Backup & Restore')) ?></h1>
@@ -122,4 +123,5 @@ document.getElementById('restoreMode')?.addEventListener('change', function(){
   document.getElementById('tablesSelectWrap').style.display = this.value === 'selected' ? 'block' : 'none';
 });
 </script>
+ </div>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

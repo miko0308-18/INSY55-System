@@ -86,12 +86,15 @@ require __DIR__ . '/../../includes/header.php';
     <div class="card-body">
         <form class="row g-2" method="get">
             <div class="col-md-5">
-                <input type="text" name="q" class="form-control" list="inventory-product-suggestions" autocomplete="off" placeholder="<?= e(__('Search product...')) ?>" value="<?= e($q) ?>">
-                <datalist id="inventory-product-suggestions">
+                <div class="position-relative product-autocomplete">
+                    <input type="search" name="q" class="form-control inventory-product-search" autocomplete="off" aria-label="<?= e(__('Search product...')) ?>" placeholder="<?= e(__('Search product...')) ?>" value="<?= e($q) ?>">
+                    <div class="list-group product-suggestions" role="listbox" hidden>
                     <?php foreach ($productSuggestions as $suggestion): ?>
-                        <option value="<?= e($suggestion) ?>"></option>
+                        <button type="button" class="list-group-item list-group-item-action product-suggestion" role="option" aria-selected="false" tabindex="-1"><?= e($suggestion) ?></button>
                     <?php endforeach; ?>
-                </datalist>
+                        <div class="list-group-item text-muted product-suggestions-empty" role="option" aria-disabled="true" hidden>No matching products.</div>
+                    </div>
+                </div>
             </div>
             <div class="col-md-3">
                 <select name="filter" class="form-select">
@@ -122,14 +125,14 @@ require __DIR__ . '/../../includes/header.php';
             <tr>
                 <th>Product</th>
                 <th>Category</th>
-                <th class="text-center"><?= e(__('Price')) ?></th>
+                <?php if ($admin): ?><th class="text-center"><?= e(__('Price')) ?></th><?php endif; ?>
                 <th class="text-center"><?= e(__('Stock')) ?></th>
                 <th class="text-center"><?= e(__('Actions')) ?></th>
             </tr>
             </thead>
             <tbody>
             <?php if (!$products): ?>
-                <tr><td colspan="5" class="text-muted p-3"><?= e(__('No records found.')) ?></td></tr>
+                <tr><td colspan="<?= $admin ? 5 : 4 ?>" class="text-muted p-3"><?= e(__('No records found.')) ?></td></tr>
             <?php else: foreach ($products as $p): ?>
                 <?php $stockStatus = product_stock_status($p['stock_quantity'], $p['min_stock_level']); ?>
                 <?php if ($stockStatus['level'] === 'healthy') $stockStatus['label'] = __('Good'); ?>
@@ -143,7 +146,7 @@ require __DIR__ . '/../../includes/header.php';
                         </div>
                     </td>
                     <td><?= e((string) $p['category_name']) ?></td>
-                    <td class="text-center"><?= e(money($p['price'])) ?> / <?= e($p['unit']) ?></td>
+                    <?php if ($admin): ?><td class="text-center"><?= e(money($p['price'])) ?> / <?= e($p['unit']) ?></td><?php endif; ?>
                     <td class="text-center">
                         <span class="status-chip status-<?= e($stockStatus['level']) ?>">
                             <i class="bi <?= e($stockStatus['icon']) ?>" aria-hidden="true"></i>
@@ -151,8 +154,9 @@ require __DIR__ . '/../../includes/header.php';
                         </span>
                     </td>
                     <td class="text-nowrap text-center">
-                        <a class="btn btn-sm btn-outline-success btn-invert-hover" href="<?= e(base_url('modules/inventory/stock.php?id=' . $p['id'])) ?>"><?= e(__('Add Stock')) ?></a>
                         <?php if ($admin): ?>
+                            <a class="btn btn-sm btn-outline-success btn-invert-hover" href="<?= e(base_url('modules/inventory/stock.php?id=' . $p['id'])) ?>"><?= e(__('Add Stock')) ?></a>
+                            <a class="btn btn-sm btn-outline-warning btn-invert-hover" href="<?= e(base_url('modules/inventory/stock.php?id=' . $p['id'] . '&movement_type=out')) ?>"><?= e(__('Reduce Stock')) ?></a>
                             <a class="btn btn-sm btn-outline-primary btn-invert-hover" href="<?= e(base_url('modules/inventory/form.php?id=' . $p['id'])) ?>"><?= e(__('Edit')) ?></a>
                             <?php if ($p['status'] !== 'Archived'): ?>
                                 <form class="d-inline" method="post" action="<?= e(base_url('modules/inventory/actions.php')) ?>">
@@ -175,6 +179,9 @@ require __DIR__ . '/../../includes/header.php';
                                 <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
                                 <button class="btn btn-sm btn-outline-danger btn-invert-hover" data-confirm="Permanently delete this product?"><?= e(__('Delete')) ?></button>
                             </form>
+                        <?php endif; ?>
+                        <?php if (!$admin): ?>
+                            <a class="btn btn-sm btn-outline-warning btn-invert-hover" href="<?= e(base_url('modules/inventory/stock.php?id=' . $p['id'])) ?>"><?= e(__('Reduce Stock')) ?></a>
                         <?php endif; ?>
                     </td>
                 </tr>

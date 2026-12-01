@@ -1,14 +1,25 @@
 <?php
 declare(strict_types=1);
 
-function fetch_active_products_for_sale(): array
+require_once __DIR__ . '/../../includes/product_units.php';
+
+function fetch_active_products_for_sale(array $includeProductIds = []): array
 {
-    return db()->query(
-        "SELECT id, name, meat_type, price, unit, stock_quantity, min_stock_level
-         FROM products
-         WHERE status = 'Active' AND stock_quantity > 0
-         ORDER BY name"
-    )->fetchAll();
+    $includeProductIds = array_values(array_unique(array_filter(array_map('intval', $includeProductIds), static fn (int $id): bool => $id > 0)));
+    $where = "status = 'Active' AND stock_quantity > 0";
+    $params = [];
+    if ($includeProductIds) {
+        $placeholders = implode(', ', array_fill(0, count($includeProductIds), '?'));
+        $where = "status = 'Active' AND (stock_quantity > 0 OR id IN ($placeholders))";
+        $params = $includeProductIds;
+    }
+
+    $stmt = db()->prepare(
+        "SELECT id, name, meat_type, price, unit, pieces_per_pack, tray_quantity, tray_unit, stock_quantity, min_stock_level
+         FROM products WHERE $where ORDER BY name"
+    );
+    $stmt->execute($params);
+    return $stmt->fetchAll();
 }
 
 function get_sale_with_items(int $saleId): ?array
@@ -33,16 +44,12 @@ function get_sale_with_items(int $saleId): ?array
 
 function can_record_sales(): bool
 {
-    return is_staff() && empty(current_user()['is_owner']);
+    return is_admin();
 }
 
 function can_view_sale(array $sale): bool
 {
-    if (is_admin()) {
-        return ($sale['cashier_role_slug'] ?? '') === 'staff' && empty($sale['cashier_is_owner']);
-    }
-
-    return true;
+    return is_admin();
 }
 
 function can_edit_sale(array $sale): bool
@@ -53,7 +60,7 @@ function can_edit_sale(array $sale): bool
     if (is_admin()) {
         return true;
     }
-    return is_staff() && (int) $sale['cashier_user_id'] === (int) current_user()['id'];
+    return false;
 }
 
 function can_void_or_delete_sale(array $sale): bool
@@ -67,7 +74,7 @@ function adjust_stock_for_items(PDO $pdo, array $items, string $movementType, in
         if (empty($item['product_id'])) {
             continue;
         }
-        $qty = (float) $item['quantity'];
+        $qty = (float) ($item['stock_quantity_snapshot'] ?? $item['stock_quantity'] ?? $item['quantity']);
         $productId = (int) $item['product_id'];
 
         $lock = $pdo->prepare('SELECT stock_quantity FROM products WHERE id = ? FOR UPDATE');
@@ -107,33 +114,59 @@ function parse_sale_items_from_post(): array
 {
     $productIds = $_POST['product_id'] ?? [];
     $quantities = $_POST['quantity'] ?? [];
+    $units = $_POST['unit'] ?? [];
     $items = [];
 
-    if (!is_array($productIds) || !is_array($quantities)) {
-        return [];
+    if (!is_array($productIds) || !is_array($quantities) || !is_array($units)) {
+        throw new RuntimeException('Invalid sale items submitted.');
     }
 
     foreach ($productIds as $i => $productId) {
-        $productId = (int) $productId;
-        $qty = (float) ($quantities[$i] ?? 0);
-        if ($productId <= 0 || $qty <= 0) {
+        if (!is_scalar($productId)) {
+            throw new RuntimeException('Invalid product selected.');
+        }
+        $productIdInput = trim((string) $productId);
+        if ($productIdInput === '') {
             continue;
         }
+        $productId = filter_var($productIdInput, FILTER_VALIDATE_INT);
+        $quantityValue = $quantities[$i] ?? '';
+        if (!is_scalar($quantityValue)) {
+            throw new RuntimeException('Each selected product needs a valid quantity greater than zero.');
+        }
+        $quantityInput = trim((string) $quantityValue);
+        if ($productId === false || $productId <= 0 || !is_numeric($quantityInput) || !is_finite((float) $quantityInput) || (float) $quantityInput <= 0) {
+            throw new RuntimeException('Each selected product needs a valid quantity greater than zero.');
+        }
+        $qty = (float) $quantityInput;
         $stmt = db()->prepare("SELECT * FROM products WHERE id = ? AND status = 'Active' LIMIT 1");
         $stmt->execute([$productId]);
         $product = $stmt->fetch();
         if (!$product) {
             throw new RuntimeException('Invalid product selected.');
         }
+        $unitValue = $units[$i] ?? '';
+        if (!is_scalar($unitValue)) {
+            throw new RuntimeException('That unit is not configured for ' . $product['name'] . '.');
+        }
+        $unit = trim((string) $unitValue);
+        $factors = product_unit_conversion_factors($product);
+        if (!isset($factors[$unit])) {
+            throw new RuntimeException('That unit is not configured for ' . $product['name'] . '.');
+        }
+        $stockQuantity = convert_product_quantity_to_stock_unit($product, $unit, $qty);
+        $unitPrice = round((float) $product['price'] * $factors[$unit], 2);
         $items[] = [
             'product_id' => $productId,
             'product' => $product,
             'quantity' => $qty,
-            'unit_price' => (float) $product['price'],
-            'line_subtotal' => round((float) $product['price'] * $qty, 2),
+            'stock_quantity' => $stockQuantity,
+            'unit_price' => $unitPrice,
+            'line_subtotal' => round($unitPrice * $qty, 2),
             'product_name_snapshot' => $product['name'],
             'meat_type_snapshot' => $product['meat_type'],
-            'unit_snapshot' => $product['unit'],
+            'unit_snapshot' => $unit,
+            'stock_unit_snapshot' => $product['unit'],
         ];
     }
     return $items;
@@ -141,8 +174,8 @@ function parse_sale_items_from_post(): array
 
 function save_sale_transaction(array $payload, ?int $existingSaleId = null): int
 {
-    if (($existingSaleId === null || $existingSaleId <= 0) && !can_record_sales()) {
-        throw new RuntimeException('Only Staff can record sales.');
+    if (!is_admin()) {
+        throw new RuntimeException('Only Admin can record sales.');
     }
 
     $pdo = db();
@@ -220,15 +253,16 @@ function save_sale_transaction(array $payload, ?int $existingSaleId = null): int
         }
 
         $itemStmt = $pdo->prepare(
-            'INSERT INTO sale_items (sale_id, product_id, product_name_snapshot, meat_type_snapshot, unit_snapshot, unit_price, quantity, line_subtotal)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO sale_items (sale_id, product_id, product_name_snapshot, meat_type_snapshot, unit_snapshot, stock_unit_snapshot, unit_price, quantity, stock_quantity_snapshot, line_subtotal)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         foreach ($items as $item) {
             // Validate stock for deduction
             $lock = $pdo->prepare('SELECT stock_quantity, name FROM products WHERE id = ? FOR UPDATE');
             $lock->execute([$item['product_id']]);
             $row = $lock->fetch();
-            if (!$row || (float) $row['stock_quantity'] < (float) $item['quantity']) {
+            $stockQuantity = (float) ($item['stock_quantity'] ?? $item['quantity']);
+            if (!$row || (float) $row['stock_quantity'] < $stockQuantity) {
                 throw new RuntimeException('Insufficient stock for ' . ($row['name'] ?? 'product') . '.');
             }
             $itemStmt->execute([
@@ -237,8 +271,10 @@ function save_sale_transaction(array $payload, ?int $existingSaleId = null): int
                 $item['product_name_snapshot'],
                 $item['meat_type_snapshot'],
                 $item['unit_snapshot'],
+                $item['stock_unit_snapshot'],
                 $item['unit_price'],
                 $item['quantity'],
+                $stockQuantity,
                 $item['line_subtotal'],
             ]);
         }

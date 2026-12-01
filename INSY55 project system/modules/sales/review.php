@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth_check.php';
+require_admin();
 require_once __DIR__ . '/sales_helper.php';
 
 $draft = $_SESSION['sale_draft'] ?? null;
@@ -11,7 +12,7 @@ if (!$draft || empty($draft['items'])) {
 }
 if (empty($_SESSION['sale_draft_edit_id']) && !can_record_sales()) {
     unset($_SESSION['sale_draft'], $_SESSION['sale_draft_edit_id']);
-    flash('error', 'Only Staff can record sales.');
+    flash('error', 'Only Admin can record sales.');
     redirect('modules/sales/history.php');
 }
 

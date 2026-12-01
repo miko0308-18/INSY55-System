@@ -4,10 +4,10 @@ $current = $_SERVER['SCRIPT_NAME'] ?? '';
 $admin = is_admin();
 
 $links = [
-    ['label' => __('Dashboard'), 'href' => 'modules/dashboard/index.php', 'icon' => 'bi-speedometer2', 'admin_only' => false],
+    ['label' => __('Dashboard') . ($admin ? ' (Admin)' : ''), 'href' => 'modules/dashboard/index.php', 'icon' => 'bi-speedometer2', 'admin_only' => false],
     ['label' => __('Analytics'), 'href' => 'modules/analytics/index.php', 'icon' => 'bi-graph-up', 'admin_only' => true],
     ['label' => __('Inventory'), 'href' => 'modules/inventory/index.php', 'icon' => 'bi-box-seam', 'admin_only' => false],
-    ['label' => __('Sales'), 'href' => 'modules/sales/index.php', 'icon' => 'bi-cart3', 'admin_only' => false],
+    ['label' => __('Sales'), 'href' => 'modules/sales/index.php', 'icon' => 'bi-cart3', 'admin_only' => true],
     ['label' => __('Notifications'), 'href' => 'modules/notifications/index.php', 'icon' => 'bi-bell', 'admin_only' => false],
     ['label' => __('Reports'), 'href' => 'modules/reports/sales.php', 'icon' => 'bi-file-earmark-bar-graph', 'admin_only' => true],
     ['label' => __('Users'), 'href' => 'modules/users/index.php', 'icon' => 'bi-people', 'admin_only' => true],

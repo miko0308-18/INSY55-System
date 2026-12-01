@@ -36,14 +36,45 @@ function create_notification(
     ]);
     $notificationId = (int) $pdo->lastInsertId();
 
+    $staffNotificationTypes = ['low_stock', 'out_of_stock'];
     if ($specificUserIds !== null) {
-        $userIds = $specificUserIds;
+        $specificUserIds = array_values(array_unique(array_filter(array_map('intval', $specificUserIds), static function (int $userId): bool {
+            return $userId > 0;
+        })));
+        if ($specificUserIds) {
+            $sql = 'SELECT id FROM users WHERE status = \'Active\' AND id IN (' . implode(',', array_fill(0, count($specificUserIds), '?')) . ')';
+            $params = $specificUserIds;
+            if (!in_array($type, $staffNotificationTypes, true)) {
+                $sql .= ' AND role_id = ?';
+                $params[] = ROLE_ADMIN_ID;
+            }
+            $userStmt = $pdo->prepare($sql);
+            $userStmt->execute($params);
+            $userIds = array_column($userStmt->fetchAll(), 'id');
+        } else {
+            $userIds = [];
+        }
     } else {
         $sql = "SELECT id FROM users WHERE status = 'Active'";
         $params = [];
-        if ($targetRole === ROLE_ADMIN || $targetRole === ROLE_STAFF) {
-            $sql .= ' AND role_id = ?';
-            $params[] = $targetRole === ROLE_ADMIN ? ROLE_ADMIN_ID : ROLE_STAFF_ID;
+        if ($targetRole === 'All' || $targetRole === null) {
+            if (in_array($type, $staffNotificationTypes, true)) {
+                $sql .= ' AND role_id IN (?, ?)';
+                $params = [ROLE_ADMIN_ID, ROLE_STAFF_ID];
+            } else {
+                $sql .= ' AND role_id = ?';
+                $params[] = ROLE_ADMIN_ID;
+            }
+        } elseif ($targetRole === ROLE_ADMIN || $targetRole === ROLE_STAFF) {
+            if ($targetRole === ROLE_ADMIN || in_array($type, $staffNotificationTypes, true)) {
+                $sql .= ' AND role_id = ?';
+                $params[] = $targetRole === ROLE_ADMIN ? ROLE_ADMIN_ID : ROLE_STAFF_ID;
+            } else {
+                $sql .= ' AND 1 = 0';
+            }
+        } else {
+            $sql .= ' AND (role_id != ? OR ? IN (\'low_stock\', \'out_of_stock\'))';
+            $params = [ROLE_STAFF_ID, $type];
         }
         $userStmt = $pdo->prepare($sql);
         $userStmt->execute($params);
@@ -74,10 +105,13 @@ function send_optional_email_notification(string $title, string $message, array 
 function unread_notification_count(int $userId): int
 {
     $stmt = db()->prepare(
-        'SELECT COUNT(*) FROM user_notifications
-         WHERE user_id = ? AND is_read = 0 AND is_cleared = 0'
+        'SELECT COUNT(*)
+         FROM user_notifications un
+         INNER JOIN notifications n ON n.id = un.notification_id
+         WHERE un.user_id = ? AND un.is_read = 0 AND un.is_cleared = 0
+           AND (? = 1 OR n.notification_type IN (\'low_stock\', \'out_of_stock\'))'
     );
-    $stmt->execute([$userId]);
+    $stmt->execute([$userId, is_admin() ? 1 : 0]);
     return (int) $stmt->fetchColumn();
 }
 
@@ -86,8 +120,9 @@ function fetch_user_notifications(int $userId, ?string $filter = null, int $limi
     $sql = 'SELECT un.*, n.title, n.message, n.severity, n.notification_type, n.action_url, n.created_at AS notified_at
             FROM user_notifications un
             INNER JOIN notifications n ON n.id = un.notification_id
-            WHERE un.user_id = ? AND un.is_cleared = 0';
-    $params = [$userId];
+            WHERE un.user_id = ? AND un.is_cleared = 0
+              AND (? = 1 OR n.notification_type IN (\'low_stock\', \'out_of_stock\'))';
+    $params = [$userId, is_admin() ? 1 : 0];
     if ($filter === 'unread') {
         $sql .= ' AND un.is_read = 0';
     } elseif ($filter === 'read') {

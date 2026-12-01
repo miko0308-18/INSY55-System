@@ -63,4 +63,96 @@
       }
     });
   });
+
+  document.querySelectorAll('.inventory-product-search').forEach(function (input, inputIndex) {
+    const suggestions = input.parentElement.querySelector('.product-suggestions');
+    if (!suggestions) return;
+
+    const options = Array.from(suggestions.querySelectorAll('.product-suggestion'));
+    const emptyMessage = suggestions.querySelector('.product-suggestions-empty');
+    const suggestionsId = 'inventory-product-suggestions-' + inputIndex;
+    let activeIndex = -1;
+    let visibleOptions = [];
+
+    suggestions.id = suggestionsId;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', suggestionsId);
+    input.setAttribute('aria-expanded', 'false');
+
+    function closeSuggestions() {
+      suggestions.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+      activeIndex = -1;
+      options.forEach(function (option) {
+        option.setAttribute('aria-selected', 'false');
+        option.classList.remove('active');
+      });
+    }
+
+    function renderSuggestions() {
+      const query = input.value.trim().toLocaleLowerCase();
+      visibleOptions = [];
+      options.forEach(function (option) {
+        const matches = option.textContent.trim().toLocaleLowerCase().includes(query);
+        option.hidden = !matches || visibleOptions.length >= 10;
+        option.setAttribute('aria-selected', 'false');
+        option.classList.remove('active');
+        if (!option.hidden) visibleOptions.push(option);
+      });
+      if (emptyMessage) emptyMessage.hidden = visibleOptions.length > 0;
+      activeIndex = -1;
+      input.removeAttribute('aria-activedescendant');
+      suggestions.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    function setActiveSuggestion(index) {
+      if (!visibleOptions.length) return;
+      activeIndex = Math.max(0, Math.min(index, visibleOptions.length - 1));
+      visibleOptions.forEach(function (option, optionIndex) {
+        const isActive = optionIndex === activeIndex;
+        option.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        option.classList.toggle('active', isActive);
+      });
+      input.setAttribute('aria-activedescendant', visibleOptions[activeIndex].id);
+      visibleOptions[activeIndex].scrollIntoView({ block: 'nearest' });
+    }
+
+    options.forEach(function (option, optionIndex) {
+      option.id = suggestionsId + '-option-' + optionIndex;
+      option.addEventListener('mousedown', function (event) {
+        event.preventDefault();
+      });
+      option.addEventListener('click', function () {
+        input.value = option.textContent.trim();
+        closeSuggestions();
+        input.focus();
+      });
+    });
+
+    input.addEventListener('focus', renderSuggestions);
+    input.addEventListener('input', renderSuggestions);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown') {
+        if (suggestions.hidden) renderSuggestions();
+        setActiveSuggestion(activeIndex + 1);
+        event.preventDefault();
+      } else if (event.key === 'ArrowUp') {
+        if (suggestions.hidden) renderSuggestions();
+        setActiveSuggestion(activeIndex < 0 ? 0 : activeIndex - 1);
+        event.preventDefault();
+      } else if (event.key === 'Enter' && !suggestions.hidden && activeIndex >= 0) {
+        event.preventDefault();
+        visibleOptions[activeIndex].click();
+      } else if (event.key === 'Escape' && !suggestions.hidden) {
+        closeSuggestions();
+        event.preventDefault();
+      }
+    });
+    input.addEventListener('blur', function () {
+      window.setTimeout(closeSuggestions, 120);
+    });
+  });
 })();
