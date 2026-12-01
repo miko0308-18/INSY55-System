@@ -24,6 +24,20 @@ $product = [
     'status' => 'Active',
     'image_path' => 'assets/images/placeholders/product-placeholder.svg',
 ];
+$editableFields = [
+    'category_id',
+    'name',
+    'meat_type',
+    'description',
+    'price',
+    'unit',
+    'min_stock_level',
+    'image_path',
+    'barcode',
+    'supplier',
+    'status',
+];
+$editSnapshotToken = '';
 
 if ($isEdit) {
     $stmt = $pdo->prepare('SELECT * FROM products WHERE id = ? LIMIT 1');
@@ -36,8 +50,43 @@ if ($isEdit) {
     $product = $found;
 }
 
+if ($isEdit && request_method() !== 'POST') {
+    if (!isset($_SESSION['product_edit_snapshots']) || !is_array($_SESSION['product_edit_snapshots'])) {
+        $_SESSION['product_edit_snapshots'] = [];
+    }
+    $snapshotStore = &$_SESSION['product_edit_snapshots'];
+    foreach ($snapshotStore as $token => $entry) {
+        if (!is_array($entry) || !isset($entry['opened_at']) || time() - (int) $entry['opened_at'] > 86400) {
+            unset($snapshotStore[$token]);
+        }
+    }
+    $editSnapshotToken = bin2hex(random_bytes(16));
+    $snapshotFields = [];
+    foreach ($editableFields as $field) {
+        $snapshotFields[$field] = $product[$field] ?? null;
+    }
+    $snapshotStore[$editSnapshotToken] = [
+        'product_id' => $id,
+        'opened_at' => time(),
+        'fields' => $snapshotFields,
+    ];
+}
+
 if (request_method() === 'POST') {
     require_csrf();
+    if ($isEdit) {
+        $editSnapshotToken = (string) post('edit_snapshot_token', '');
+        $snapshot = $_SESSION['product_edit_snapshots'][$editSnapshotToken] ?? null;
+        if (
+            !is_array($snapshot)
+            || (int) ($snapshot['product_id'] ?? 0) !== $id
+            || !is_array($snapshot['fields'] ?? null)
+        ) {
+            flash('error', 'This edit form has expired. Reload the product and review the latest values before saving.');
+            redirect('modules/inventory/form.php?id=' . $id);
+        }
+    }
+
     $selectedCategory = null;
     $categoryId = (int) post('category_id', 0);
     foreach ($categories as $category) {
@@ -70,6 +119,7 @@ if (request_method() === 'POST') {
     if (!$isEdit && empty($_FILES['image']['name'])) $errors[] = 'Product image is required.';
 
     $imagePath = $product['image_path'] ?? 'assets/images/placeholders/product-placeholder.svg';
+    $uploadedImagePath = null;
     if (!empty($_FILES['image']['name'])) {
         if ($_FILES['image']['error'] !== UPLOAD_ERR_OK) {
             $errors[] = 'Failed to upload image.';
@@ -83,6 +133,7 @@ if (request_method() === 'POST') {
                 $destAbs = __DIR__ . '/../../' . $destRel;
                 if (move_uploaded_file($_FILES['image']['tmp_name'], $destAbs)) {
                     $imagePath = $destRel;
+                    $uploadedImagePath = $destRel;
                 } else {
                     $errors[] = 'Failed to upload image.';
                 }
@@ -92,12 +143,51 @@ if (request_method() === 'POST') {
 
     if (!$errors) {
         if ($isEdit) {
+            $pdo->beginTransaction();
+            $lock = $pdo->prepare(
+                'SELECT category_id, name, meat_type, description, price, unit, min_stock_level, image_path, barcode, supplier, status
+                 FROM products WHERE id = ? FOR UPDATE'
+            );
+            $lock->execute([$id]);
+            $latestProduct = $lock->fetch();
+            if (!$latestProduct) {
+                $pdo->rollBack();
+                if ($uploadedImagePath !== null) {
+                    $uploadedImageAbs = __DIR__ . '/../../' . $uploadedImagePath;
+                    if (is_file($uploadedImageAbs) && !unlink($uploadedImageAbs)) {
+                        error_log('Unable to remove uploaded product image after product deletion: ' . $uploadedImageAbs);
+                    }
+                }
+                unset($_SESSION['product_edit_snapshots'][$editSnapshotToken]);
+                flash('error', 'Product not found.');
+                redirect('modules/inventory/index.php');
+            }
+
+            $latestFields = [];
+            foreach ($editableFields as $field) {
+                $latestFields[$field] = $latestProduct[$field] ?? null;
+            }
+            if ($latestFields !== $snapshot['fields']) {
+                $pdo->rollBack();
+                if ($uploadedImagePath !== null) {
+                    $uploadedImageAbs = __DIR__ . '/../../' . $uploadedImagePath;
+                    if (is_file($uploadedImageAbs) && !unlink($uploadedImageAbs)) {
+                        error_log('Unable to remove uploaded product image after edit conflict: ' . $uploadedImageAbs);
+                    }
+                }
+                unset($_SESSION['product_edit_snapshots'][$editSnapshotToken]);
+                flash('error', 'This product changed since you opened the form. Reload and review the latest values before saving your changes.');
+                redirect('modules/inventory/form.php?id=' . $id);
+            }
+
             $sql = 'UPDATE products SET category_id=?, name=?, meat_type=?, description=?, price=?, unit=?, min_stock_level=?, image_path=?, barcode=?, supplier=?, status=?, updated_by=?, updated_at=NOW() WHERE id=?';
             $pdo->prepare($sql)->execute([
                 $data['category_id'], $data['name'], $data['meat_type'] ?: null, $data['description'] ?: null,
                 $data['price'], $data['unit'], $data['min_stock_level'],
                 $imagePath, $data['barcode'], $data['supplier'], $data['status'], current_user()['id'], $id,
             ]);
+            $pdo->commit();
+            unset($_SESSION['product_edit_snapshots'][$editSnapshotToken]);
             log_activity('product_update', 'inventory', 'Updated product', 'product', $id, null, $data);
             flash('success', 'Product updated.');
         } else {
@@ -140,6 +230,9 @@ require __DIR__ . '/../../includes/header.php';
     <div class="card-body">
         <form method="post" enctype="multipart/form-data">
             <?= csrf_field() ?>
+            <?php if ($isEdit): ?>
+                <input type="hidden" name="edit_snapshot_token" value="<?= e($editSnapshotToken) ?>">
+            <?php endif; ?>
             <div class="row g-3">
                 <div class="col-md-8">
                     <label class="form-label">Product name</label>
