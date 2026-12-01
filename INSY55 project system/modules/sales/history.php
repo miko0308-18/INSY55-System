@@ -19,6 +19,8 @@ if ($admin) {
         'SELECT DISTINCT u.id, u.full_name
          FROM sales s
          INNER JOIN users u ON u.id = s.cashier_user_id
+         INNER JOIN roles r ON r.id = u.role_id
+         WHERE r.slug = \'staff\' AND u.is_owner = 0
          ORDER BY u.full_name'
     )->fetchAll();
 }
@@ -26,7 +28,8 @@ if ($admin) {
 $sql = 'SELECT s.*, u.full_name AS cashier_name
         FROM sales s
         INNER JOIN users u ON u.id = s.cashier_user_id
-        WHERE 1=1';
+        INNER JOIN roles r ON r.id = u.role_id
+        WHERE r.slug = \'staff\' AND u.is_owner = 0';
 $params = [];
 
 if (!$admin) {
@@ -66,7 +69,9 @@ require __DIR__ . '/../../includes/header.php';
         <h1><?= e(__('Sales History')) ?></h1>
         <p class="subtitle">View receipts, correct sales, and review statuses</p>
     </div>
-    <a class="btn btn-primary" href="<?= e(base_url('modules/sales/create.php')) ?>"><i class="bi bi-plus-circle"></i> <?= e(__('Record Sale')) ?></a>
+    <?php if (can_record_sales()): ?>
+        <a class="btn btn-primary" href="<?= e(base_url('modules/sales/create.php')) ?>"><i class="bi bi-plus-circle"></i> <?= e(__('Record Sale')) ?></a>
+    <?php endif; ?>
 </div>
 
 <div class="card mb-3">

@@ -9,6 +9,11 @@ if (!$draft || empty($draft['items'])) {
     flash('error', 'Nothing to review. Please create a sale first.');
     redirect('modules/sales/create.php');
 }
+if (empty($_SESSION['sale_draft_edit_id']) && !can_record_sales()) {
+    unset($_SESSION['sale_draft'], $_SESSION['sale_draft_edit_id']);
+    flash('error', 'Only Staff can record sales.');
+    redirect('modules/sales/history.php');
+}
 
 $subtotal = array_sum(array_column($draft['items'], 'line_subtotal'));
 $totals = calculate_sale_totals($subtotal, (float) $draft['discount_percent'], (float) $draft['vat_rate_percent']);

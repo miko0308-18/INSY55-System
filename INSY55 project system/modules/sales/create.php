@@ -6,6 +6,10 @@ require_once __DIR__ . '/sales_helper.php';
 
 $editId = (int) get('id', 0);
 $editing = null;
+if ($editId === 0 && !can_record_sales()) {
+    flash('error', 'Only Staff can record sales.');
+    redirect('modules/sales/history.php');
+}
 if ($editId > 0) {
     $editing = get_sale_with_items($editId);
     if (!$editing || !can_edit_sale($editing)) {

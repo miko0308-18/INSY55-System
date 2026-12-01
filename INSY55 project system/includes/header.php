@@ -10,6 +10,8 @@ $pageTitle = $pageTitle ?? app_config('name');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($pageTitle) ?></title>
+    <link rel="icon" type="image/png" href="<?= e(base_url('assets/images/login/comenmeatslogo.png')) ?>">
+    <link rel="shortcut icon" type="image/png" href="<?= e(base_url('assets/images/login/comenmeatslogo.png')) ?>">
     <script>
         (function () {
             try {

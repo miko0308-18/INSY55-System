@@ -14,9 +14,10 @@ function fetch_active_products_for_sale(): array
 function get_sale_with_items(int $saleId): ?array
 {
     $stmt = db()->prepare(
-        'SELECT s.*, u.full_name AS cashier_name
+        'SELECT s.*, u.full_name AS cashier_name, u.is_owner AS cashier_is_owner, r.slug AS cashier_role_slug
          FROM sales s
          INNER JOIN users u ON u.id = s.cashier_user_id
+         INNER JOIN roles r ON r.id = u.role_id
          WHERE s.id = ? LIMIT 1'
     );
     $stmt->execute([$saleId]);
@@ -28,6 +29,20 @@ function get_sale_with_items(int $saleId): ?array
     $items->execute([$saleId]);
     $sale['items'] = $items->fetchAll();
     return $sale;
+}
+
+function can_record_sales(): bool
+{
+    return is_staff() && empty(current_user()['is_owner']);
+}
+
+function can_view_sale(array $sale): bool
+{
+    if (is_admin()) {
+        return ($sale['cashier_role_slug'] ?? '') === 'staff' && empty($sale['cashier_is_owner']);
+    }
+
+    return true;
 }
 
 function can_edit_sale(array $sale): bool
@@ -126,6 +141,10 @@ function parse_sale_items_from_post(): array
 
 function save_sale_transaction(array $payload, ?int $existingSaleId = null): int
 {
+    if (($existingSaleId === null || $existingSaleId <= 0) && !can_record_sales()) {
+        throw new RuntimeException('Only Staff can record sales.');
+    }
+
     $pdo = db();
     $pdo->beginTransaction();
     try {

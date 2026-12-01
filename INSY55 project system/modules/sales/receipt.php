@@ -6,7 +6,7 @@ require_once __DIR__ . '/sales_helper.php';
 
 $id = (int) get('id', 0);
 $sale = get_sale_with_items($id);
-if (!$sale) {
+if (!$sale || !can_view_sale($sale)) {
     flash('error', 'Receipt not found.');
     redirect('modules/sales/history.php');
 }
