@@ -10,8 +10,8 @@ The system provides inventory management, sales recording with stock control, da
 ## 2. User roles and access control
 | Role | Description | Access |
 |------|-------------|--------|
-| **Admin / Owner** | Shop owner/administrator | Dashboard, Analytics, Inventory, Sales (including void/delete), Notifications, Reports, Users (Staff account management), Backup & Restore, Settings/Profile |
-| **Staff** | Store staff/cashier | Dashboard, Inventory (search/view/add stock), Sales (record, view history, edit own sales corrections), Notifications, Settings/Profile |
+| **Admin / Owner** | Shop owner/administrator | Dashboard, Analytics, Inventory, Sales History (view staff sales; manage corrections/void/delete where permitted), Notifications, Reports, Users (Staff account management), Backup & Restore, Settings/Profile |
+| **Staff** | Store staff/cashier | Dashboard, Inventory (search/view/add stock), Sales (record sales, view own history, edit own sales corrections), Notifications, Settings/Profile |
 
 - Authentication is session-based (`modules/auth/`, with the root `login.php` and `logout.php` paths retained as entry points). The same-origin JSON endpoints are documented in `api/README.md`.
 - Role checks prevent Staff from accessing Admin-only pages/actions via direct URL.
@@ -38,11 +38,12 @@ The system provides inventory management, sales recording with stock control, da
 
 ### 3.4 Sales (`modules/sales/`)
 - **Record sale:** select products, enter quantities, customer (optional), discount/VAT, payment method (Cash/GCash), amount paid.
+- **Role access:** Staff can record sales and view their own sales history. Admin/Owner can access Sales History but cannot record sales. New-sale access is restricted in both the page flow and the transaction save operation.
 - **Stock validation:** prevents insufficient-stock sales.
 - **Review before save:** draft stored in session; user reviews totals and can **Make Changes** or **Confirm & Save**.
 - **On save:** computes totals/change, saves sale/items/payment, deducts stock, records stock movements, generates receipt number, creates notifications/activity logs.
 - **Receipt:** printable placeholder receipt view (`receipt.php`) with browser Print/PDF support.
-- **History:** both roles can view history (Staff scoped appropriately; Admin sees full). Staff can edit their own sale corrections when permitted; Admin can edit/void/delete.
+- **History:** Staff see their own sales; Admin/Owner can view staff sales history. Admin/Owner cashier accounts and sales attributed to them are excluded from history and from the cashier filter. The cashier filter contains staff cashiers only. Staff can edit their own sale corrections when permitted; Admin can edit/void/delete staff sales where permitted.
 - **Edit/Void/Delete:** edits restore previous stock then reapply deductions; void/delete restore stock and update status/payment/logs/notifications.
 
 ### 3.5 Notifications (`modules/notifications/`)

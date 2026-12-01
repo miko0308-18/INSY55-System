@@ -24,7 +24,7 @@ Default demo accounts (from sample data): Admin `admin` / `Admin@123`, Staff `st
 ## Sales
 | ID | Test case | Steps | Expected result |
 |----|-----------|-------|-----------------|
-| TC-11 | Record sale | Sales → Record Sale, add items/qty, enter discount/VAT/payment/amount paid | Totals computed correctly (subtotal, discount, VAT, total, change) |
+| TC-11 | Staff records sale | Login as Staff → Sales → Record Sale, add items/qty, enter discount/VAT/payment/amount paid | Sale-entry flow is available; totals compute correctly (subtotal, discount, VAT, total, change) |
 | TC-12 | Review sale before saving | Proceed to review step; use Make Changes and then Confirm & Save | Review screen shows details; sale is not official until Confirm & Save; changes possible before save |
 | TC-13 | Stock deduction after sale | Complete a sale for a product with known stock | Product stock reduced by sold quantity; sale/stock movement/receipt recorded |
 | TC-14 | Edit sale | Open completed sale (Staff: own sale; Admin: permitted), edit items/values, save | Sale updated; previous stock restored and new deduction applied correctly; edit logged/notified |
@@ -32,6 +32,13 @@ Default demo accounts (from sample data): Admin `admin` / `Admin@123`, Staff `st
 | TC-16 | Delete sale | Admin deletes a completed/edited sale | Sale marked Deleted (or removed per implementation); stock restored; activity/notification recorded |
 | TC-17 | Stock restoration after void/delete | Compare stock before and after void/delete | Stock levels return to correct values based on reversed sale quantities |
 | TC-18 | Insufficient stock prevention | Attempt to sell more than available stock | System blocks/alerts; sale not saved with invalid quantities |
+| TC-32 | Admin Sales landing page | Login as Admin/Owner → open Sales | Sales History is available; Record Sale is not shown |
+| TC-33 | Admin direct sale-entry access | Login as Admin/Owner; browse directly to `modules/sales/create.php`, then attempt to submit a new sale from a stale/forged form | New-sale entry/save is rejected; no sale is created and stock is unchanged |
+| TC-34 | Admin views staff sales history | Login as Admin/Owner → Sales → Sales History | Staff-attributed sales are visible; Admin/Owner-attributed sales are not shown |
+| TC-35 | Admin cashier filter | Open the Cashier filter while viewing Sales History as Admin/Owner | Filter lists staff cashiers only; Admin/Owner accounts are excluded |
+| TC-36 | Staff Sales landing page | Login as Staff → open Sales | Both Record Sale and Sales History are available |
+| TC-37 | Staff history scope | Login as Staff → Sales → Sales History | Staff can view their own sales history; Admin/Owner sales are not shown |
+| TC-38 | Admin test-sale cleanup | Review Sales History after the scoped cleanup has been performed | Admin/Owner-cashier test sale and its linked sale records are absent; staff sales remain, and stock reflects the removal without duplicate restoration |
 
 ## Reports (Admin)
 | ID | Test case | Steps | Expected result |
