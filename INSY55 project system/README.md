@@ -14,7 +14,7 @@ No Laravel, Node.js, Composer, npm, Docker, or external cloud services.
 
 ## Roles
 - **Admin / Owner**: full access (dashboard, analytics, inventory, sales, notifications, reports, users, backup & restore, settings/profile)
-- **Staff**: dashboard, inventory (view/search/add stock), sales (record/view history/edit own sales as correction), notifications, settings/profile. No access to Admin-only pages/actions.
+- **Staff**: dashboard, inventory (view/search/reduce stock), notifications, settings/profile. Prices and sales are hidden. No access to Admin-only pages/actions.
 
 ## Default accounts (sample data)
 After importing `database/come_n_meatshop_db_schema.sql` and `database/come_n_meatshop_db_sample_data.sql`:
@@ -43,9 +43,9 @@ See [SETUP_INSTRUCTIONS.md](SETUP_INSTRUCTIONS.md) for details, Python setup, an
 
 ## Key modules
 - **Auth**: login/logout, session-based auth, role-based access control
-- **Dashboard**: sales/inventory/low-stock summaries (Admin & Staff)
-- **Inventory**: products, categories, stock movements, low-stock and out-of-stock alerts, archive/restore/delete (Admin actions guarded)
-- **Sales**: record sale with review-before-save, stock deduction, receipt/print, sales history, edit corrections (Staff own sales / Admin), Admin void/delete with stock restoration
+- **Dashboard**: sales/inventory/low-stock summaries for Admin; active inventory and low-stock alerts for Staff
+- **Inventory**: products, categories, stock movements, low-stock and out-of-stock alerts, archive/restore/delete (Admin actions guarded); Staff can reduce stock only
+- **Sales**: Admin/Owner-only recording with review-before-save, stock deduction, receipt/print, sales history, corrections, void/delete, and stock restoration
 - **Notifications**: in-app role-specific alerts (receive/open/read/clear/filter/history); optional email structure disabled by default
 - **Reports** (Admin): sales & inventory reports on-screen, print (Save as PDF via browser), CSV/Excel downloads
 - **Analytics** (Admin): Chart.js trends, top-selling products/categories, period comparison, date range, inventory value & low-stock
